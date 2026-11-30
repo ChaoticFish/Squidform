@@ -1278,6 +1278,9 @@ export function install(B) {
       B.row('Title', B.input(p.title, u('title', true), { dataset: { fid: 'ins-ptitle' } }), 'Shown as “Step 2 of 3 — Title” on forms with several pages.'),
       B.row('Button text on this page', B.input(p.submit_label, u('submit_label', true), { placeholder: i === S.model.pages.length - 1 ? (S.model.settings?.submit_label || 'Submit') : 'Next', dataset: { fid: 'ins-pbutton' } })),
       B.row('Key', B.input(p.key, u('key', true), { class: 'font-monospace', dataset: { fid: 'ins-pkey' } })),
+      // 1.1.0: random blocks.
+      B.check('Sections on this page in random order', p.shuffle_sections, (v) => B.update(() => set(pageOf(i), 'shuffle_sections', v || undefined)),
+        'Each person gets their own order of this page’s sections (each with its fields), kept while they fill in the form. Fields outside sections stay put.'),
       // Skip pages (0.10.0): not the first page, nor the last (where the form is sent).
       i > 0 && i < S.model.pages.length - 1 ? h('details.sfb-sec.mt-2', { open: !!p.show_if }, h('summary', 'When to show this page'), h('div.sfb-sec-body',
         B.conditionEditor({

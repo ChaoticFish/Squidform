@@ -109,7 +109,7 @@ final class Renderer
 
         // 1.1.0: random order is fixed by the run id, so a form that uses it keeps
         // its run from the first view (otherwise the first Send would reshuffle).
-        if ($fresh && preg_match('/"shuffle":\s*true/', $schema->toJson())) {
+        if ($fresh && preg_match('/"shuffle(?:_sections)?":\s*true/', $schema->toJson())) {
             State::put($alias, $state);
         }
 
@@ -207,7 +207,7 @@ final class Renderer
         $rc->capacity = Limits::capacity((int) $form['id'], array_values(array_filter($schema->pageFields($page), static fn ($f) => Limits::caps($f) !== [])));
 
         $fieldsHtml = Layout::render(
-            $schema->pageFields($page),
+            Layout::shuffleSections($schema->page($page), $schema->pageFields($page), $rc),
             static fn (array $f) => FieldRegistry::get($f['type'])->render($f, $data[$f['key']] ?? null, $rc),
             static fn (string $k) => isset($errors[$k]) || (bool) array_filter(array_keys($errors), static fn ($p) => str_starts_with((string) $p, $k . '.')),
             'sf-' . $alias

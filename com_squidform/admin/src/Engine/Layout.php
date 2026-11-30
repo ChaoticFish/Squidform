@@ -29,6 +29,64 @@ final class Layout
      * @param callable(string): bool             $hasError field key → has an error
      * @param string                             $idPrefix for section ids
      */
+    /**
+     * 1.1.0: "random blocks". A page with "shuffle_sections" shows its sections
+     * (each with its fields) in this visitor's random order; fields outside
+     * sections stay where they are, and the sections swap places among the
+     * spots sections take.
+     *
+     * @param list<array<string, mixed>> $fields the page's fields as the engine lays them out
+     * @return list<array<string, mixed>>
+     */
+    public static function shuffleSections(array $page, array $fields, Field\RenderContext $rc): array
+    {
+        if (empty($page['shuffle_sections'])) {
+            return $fields;
+        }
+
+        $out    = [];
+        $blocks = [];
+        $cur    = null;
+
+        foreach ($fields as $f) {
+            if (($f['type'] ?? '') === 'section') {
+                $cur      = [$f];
+                $out[]    = null; // a spot for a section
+                continue;
+            }
+
+            if ($cur !== null) {
+                $cur[] = $f;
+
+                if (($f['type'] ?? '') === 'section_end') {
+                    $blocks[] = $cur;
+                    $cur      = null;
+                }
+
+                continue;
+            }
+
+            $out[] = $f;
+        }
+
+        if ($cur !== null) {
+            $blocks[] = $cur; // a section without its end marker: keep it whole
+        }
+
+        $blocks = $rc->shuffled(['key' => '__sections', 'shuffle' => true], $blocks, static fn ($b) => (string) ($b[0]['key'] ?? ''));
+        $flat   = [];
+
+        foreach ($out as $f) {
+            if ($f === null) {
+                array_push($flat, ...array_shift($blocks));
+            } else {
+                $flat[] = $f;
+            }
+        }
+
+        return $flat;
+    }
+
     public static function render(array $fields, callable $one, callable $hasError, string $idPrefix): string
     {
         $out     = '';

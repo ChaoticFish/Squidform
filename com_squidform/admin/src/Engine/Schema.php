@@ -356,6 +356,11 @@ final class Schema
                 $errors[] = $where . '.show_if: the ' . ($pi === 0 ? 'first' : 'last') . ' page always shows' . ($pi === 0 ? '.' : ' (it’s where the form is sent).');
             }
 
+            // 1.1.0: the page's sections in random order ("random blocks").
+            if (\array_key_exists('shuffle_sections', $page) && !\is_bool($page['shuffle_sections'])) {
+                $errors[] = $where . ': "shuffle_sections" must be true or false.';
+            }
+
             $fields = $page['fields'] ?? [];
 
             if (!\is_array($fields) || !array_is_list($fields)) {

@@ -114,6 +114,24 @@ await step('Random order', async () => {
   L.deleteForms('t-shuf');
 });
 
+await step('Sections in random order (random blocks)', async () => {
+  const sec = (n) => ({ key: `s_${n}`, type: 'section', label: `Block ${n}`, fields: [{ key: `f_${n}`, type: 'text', label: `Q${n}` }] });
+  L.makeForm('t-blocks', { schema: 1, settings: { success_message: 'ok' }, pages: [{ key: 'p1', title: 'One', shuffle_sections: true,
+    fields: [{ key: 'f_top', type: 'text', label: 'Top', rules: { required: true } }, sec('a'), sec('b'), sec('c'), sec('d'), { key: 'f_end', type: 'text', label: 'End' }],
+    events: { load: [], submit: [save] } }] });
+  const orderOf = async (g) => g.locator('#sf-t-blocks [data-sf-key^="f_"] input').evaluateAll((a) => a.map((x) => x.name.replace(/^sf\[|\]$/g, '')).join());
+  const g = await L.site();
+  await g.goto(L.formUrl('t-blocks'));
+  const o1 = await orderOf(g);
+  ok(/^f_top,/.test(o1) && /,f_end$/.test(o1), `fields outside sections stay put (${o1})`);
+  ok(!(await L.submit(g)), 'an error on the page');
+  ok(await orderOf(g) === o1, 'the same order after the error');
+  const seen = new Set([o1]);
+  for (let i = 0; i < 6; i++) { const v = await L.site(); await v.goto(L.formUrl('t-blocks')); seen.add(await orderOf(v)); }
+  ok(seen.size > 1, `different visitors get different orders (${seen.size} in 7)`);
+  L.deleteForms('t-blocks');
+});
+
 await step('Translations and the definition check', async () => {
   L.params({ languages: ['en-GB', 'es-ES'] });
   L.makeForm('t-oth3', form([{ key: 'f_pet', type: 'checkboxes', label: 'Pet', options: { static: pets }, other: true, none: true }],
