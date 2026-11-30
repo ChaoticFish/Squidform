@@ -1042,6 +1042,42 @@
     });
   }
 
+  // 1.1.0: "None of the above" goes alone; "Select all" ticks every choice except None and Other.
+  // (The Other box comes and goes through its show-if; focus isn't moved, so arrow keys in a
+  // radio group keep working.)
+  const ownChoices = (box) => [...box.querySelectorAll('input[type=checkbox]:not([data-sf-select-all])')].filter((i) => !i.disabled && !('sfNone' in i.dataset) && !('sfOther' in i.dataset));
+  function syncSelectAll(box) {
+    const all = box.querySelector('[data-sf-select-all]');
+    if (!all) return;
+    const own = ownChoices(box); const n = own.filter((i) => i.checked).length;
+    all.checked = own.length > 0 && n === own.length;
+    all.indeterminate = n > 0 && n < own.length;
+  }
+  function choiceExtras(el) {
+    if (el.matches('select[multiple]')) {
+      const none = el.querySelector('option[data-sf-none]');
+      if (!none) return;
+      const others = [...el.options].filter((o) => o !== none && o.selected);
+      if (none.selected && others.length) {
+        if (el.dataset.sfNoneWas === '1') none.selected = false; else others.forEach((o) => { o.selected = false; });
+      }
+      el.dataset.sfNoneWas = none.selected ? '1' : '';
+      return;
+    }
+    const box = el.closest('.sf-choices');
+    if (!box || el.type !== 'checkbox') return;
+    const all = [...box.querySelectorAll('input[type=checkbox]:not([data-sf-select-all])')].filter((i) => !i.disabled);
+    if (el.matches('[data-sf-select-all]')) {
+      ownChoices(box).forEach((i) => { i.checked = el.checked; });
+      if (el.checked) all.forEach((i) => { if ('sfNone' in i.dataset) i.checked = false; });
+    } else if ('sfNone' in el.dataset && el.checked) {
+      all.forEach((i) => { if (i !== el) i.checked = false; });
+    } else if (el.checked) {
+      all.forEach((i) => { if ('sfNone' in i.dataset) i.checked = false; });
+    }
+    syncSelectAll(box);
+  }
+
   function init(form) {
     if (form.dataset.sfReady) return;
     form.dataset.sfReady = '1';
@@ -1064,8 +1100,11 @@
     form.querySelectorAll('[data-sf-range-to]').forEach(initRange);
     applyConditions(form);
     form.querySelectorAll('[data-sf-choice-count]').forEach(updateChoiceCount);
+    form.querySelectorAll('.sf-select-all').forEach((d) => { d.hidden = false; syncSelectAll(d.closest('.sf-choices')); });
+    form.querySelectorAll('select[multiple]').forEach((sel) => { const n = sel.querySelector('option[data-sf-none]'); if (n) sel.dataset.sfNoneWas = n.selected ? '1' : ''; });
 
     form.addEventListener('change', (e) => {
+      if (e.target.matches && e.target.matches('.sf-choices input[type=checkbox], select[multiple]')) choiceExtras(e.target);
       if (e.target.matches && e.target.matches('[data-sf-weekdays], [data-sf-hours], [data-sf-after]')) checkDate(e.target);
       if (e.target.id) form.querySelectorAll(`[data-sf-after="${CSS.escape(e.target.id.replace(/-(from|to)$/, ''))}"], [data-sf-after="${CSS.escape(e.target.id)}"]`).forEach((d) => { if (d.value) checkDate(d); });
       if (e.target.type === 'file') checkFiles(e.target);

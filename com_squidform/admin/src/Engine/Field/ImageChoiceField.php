@@ -69,7 +69,7 @@ final class ImageChoiceField extends AbstractField
         $html  = $multi ? '<input type="hidden" name="' . self::e($name . '[]') . '" value="">' : '';
         $html .= '<div class="sf-imgchoice row g-2">';
 
-        foreach (self::choices($field) as $i => $c) {
+        foreach ($rc->shuffled($field, self::choices($field), static fn ($c) => $c['value']) as $i => $c) {
             $cid   = $id . '-' . $i;
             $left  = $rc->capacity[$key][$c['value']] ?? null;
             $isFull = $left !== null && $left <= 0;

@@ -1054,6 +1054,29 @@ export function install(B) {
       out.push(h('p.form-text', 'Use {data:' + f.key + '.city} (or line1, state, zip, postal, country) for one part in an email.'));
     }
     if (B.MULTI.includes(t)) out.push(h('div.sfb-inline', n('Pick at least', 'rules.min_selected', { min: 0 }), n('Pick at most', 'rules.max_selected', { min: 1 })));
+    // 1.1.0: Other with its own box, None of the above, Select all, random order.
+    if (['radios', 'checkboxes', 'select', 'multiselect'].includes(t)) {
+      out.push(B.check('Add an “Other” choice with its own box', f.other, (v) => B.update(() => { const fx = B.fieldAt(sel); if (v) fx.other = true; else { delete fx.other; delete fx.other_label; delete fx.other_text; } }),
+        `The box is a field of its own, ${f.key}_other: it shows when Other is picked, has to be filled in then, and goes into emails and exports like any field.`));
+      if (f.other) {
+        out.push(B.row('Name of the Other choice', B.input(f.other_label, typing(sel, 'other_label'), { placeholder: 'Other', dataset: { fid: 'ins-other-label' } })));
+        out.push(B.row('Label of its box', B.input(f.other_text, typing(sel, 'other_text'), { placeholder: `${f.label || f.key}: other (please say)`, dataset: { fid: 'ins-other-text' } })));
+      }
+    }
+    if (B.MULTI.includes(t)) {
+      out.push(B.check('Add “None of the above”', f.none, (v) => B.update(() => { const fx = B.fieldAt(sel); if (v) fx.none = true; else { delete fx.none; delete fx.none_label; } }),
+        'It can’t be picked with anything else (picking it clears the others), and it answers the question on its own.'));
+      if (f.none) out.push(B.row('Its wording', B.input(f.none_label, typing(sel, 'none_label'), { placeholder: 'None of the above', dataset: { fid: 'ins-none-label' } })));
+    }
+    if (t === 'checkboxes') {
+      out.push(B.check('Add “Select all”', f.select_all, (v) => B.update(() => { const fx = B.fieldAt(sel); if (v) fx.select_all = true; else { delete fx.select_all; delete fx.select_all_label; } }),
+        'Ticks every choice except None of the above and Other. It needs the browser’s script, so it isn’t shown without it, and it’s never saved.'));
+      if (f.select_all) out.push(B.row('Its wording', B.input(f.select_all_label, typing(sel, 'select_all_label'), { placeholder: 'Select all', dataset: { fid: 'ins-selectall-label' } })));
+    }
+    if (['radios', 'checkboxes', 'select', 'multiselect', 'imagechoice', 'grid'].includes(t)) {
+      out.push(B.check(t === 'grid' ? 'Rows in random order' : 'Choices in random order', f.shuffle, (v) => now(sel, 'shuffle')(v || undefined),
+        'Each person gets their own order, which stays the same while they fill in the form. “None of the above” and “Other” stay last. Staff screens keep the order as written.'));
+    }
     if (t === 'repeater') {
       out.push(B.row('Name of one row', B.input(f.row_label, typing(sel, 'row_label'), { placeholder: 'Visitor', dataset: { fid: 'ins-rowlabel' } })));
       out.push(B.row('Text on the add button', B.input(f.add_label, typing(sel, 'add_label'), { placeholder: 'Add another visitor', dataset: { fid: 'ins-addlabel' } })));

@@ -262,13 +262,13 @@ final class Lang
             return $schema;
         }
 
-        $tr = static function (string $path, mixed $text) use ($table, $joke, $tag): mixed {
-            if (!\is_string($text) || $text === '') {
-                return $text;
+        $tr = static function (string $path, mixed $text, bool $tableOnly = false) use ($table, $joke, $tag): mixed {
+            if (isset($table[$path]) && \is_string($table[$path]) && trim($table[$path]) !== '' && ($tableOnly || (\is_string($text) && $text !== ''))) {
+                return $table[$path];
             }
 
-            if (isset($table[$path]) && \is_string($table[$path]) && trim($table[$path]) !== '') {
-                return $table[$path];
+            if ($tableOnly || !\is_string($text) || $text === '') {
+                return $text;
             }
 
             return $joke ? Joke::say($tag, $text) : $text;
@@ -322,7 +322,10 @@ final class Lang
     public const SETTINGS = ['intro', 'submit_label', 'success_message', 'review_title', 'review_intro', 'before_message', 'closed_message', 'full_message', 'user_message'];
 
     /** What the Translations tab lists, so the builder and the server agree. */
-    public const FIELD_TEXT = ['label', 'help', 'placeholder', 'content', 'row_label', 'add_label', 'prefix', 'suffix', 'terms', 'agree_label'];
+    /** Field text with a default from the language file: the Translations tab can still set it. */
+    public const DEFAULT_TEXT = ['other_label', 'other_text', 'none_label', 'select_all_label', 'agree_label'];
+
+    public const FIELD_TEXT = ['label', 'help', 'placeholder', 'content', 'row_label', 'add_label', 'prefix', 'suffix', 'terms', 'agree_label', 'other_label', 'other_text', 'none_label', 'select_all_label'];
 
     /** Lists of choices: property => path part */
     public const FIELD_LISTS = ['choices' => 'opt', 'items' => 'opt', 'rows' => 'row', 'columns' => 'col'];
@@ -339,6 +342,9 @@ final class Lang
             foreach (self::FIELD_TEXT as $p) {
                 if (isset($f[$p])) {
                     $f[$p] = $tr('f.' . $k . '.' . $p, $f[$p]);
+                } elseif (\in_array($p, self::DEFAULT_TEXT, true) && ($t = $tr('f.' . $k . '.' . $p, null, true)) !== null) {
+                    // 1.1.0: a label that normally comes from the language file can still be given per form.
+                    $f[$p] = $t;
                 }
             }
 

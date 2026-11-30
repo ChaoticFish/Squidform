@@ -67,6 +67,13 @@ final class ChoiceField extends AbstractField
 
         $parent  = Options::parentOf($field);
         $options = $this->safeOptions($field, $parent !== null ? $rc->lookup($parent) : null, $rc);
+
+        // 1.1.0: random order for this visitor; None of the above and Other stay last.
+        if (!empty($field['shuffle'])) {
+            $extra   = array_values(array_filter($options, static fn ($o) => \in_array($o['value'], [Options::NONE, Options::OTHER], true)));
+            $own     = array_values(array_filter($options, static fn ($o) => !\in_array($o['value'], [Options::NONE, Options::OTHER], true)));
+            $options = array_merge($rc->shuffled($field, $own, static fn ($o) => (string) $o['value']), $extra);
+        }
         $sel     = array_map('strval', \is_array($value) ? $value : ($value === null || $value === '' ? [] : [$value]));
         $parentA = $parent !== null ? ' data-sf-parent="' . self::e($parent) . '" data-sf-field="' . self::e($key) . '"' : '';
 
@@ -100,7 +107,8 @@ final class ChoiceField extends AbstractField
                 . $attrs . $parentA . '>';
 
             foreach ($options as $o) {
-                $html .= '<option value="' . self::e($o['value']) . '"' . (\in_array($o['value'], $sel, true) ? ' selected' : '') . (isset($full[$o['value']]) ? ' disabled' : '') . '>'
+                $html .= '<option value="' . self::e($o['value']) . '"' . (\in_array($o['value'], $sel, true) ? ' selected' : '') . (isset($full[$o['value']]) ? ' disabled' : '')
+                    . ($o['value'] === Options::NONE ? ' data-sf-none' : '') . '>'
                     . self::e($o['label']) . '</option>';
             }
 
@@ -134,6 +142,13 @@ final class ChoiceField extends AbstractField
         if ($multi) {
             // Ensures the key is posted even when nothing is ticked.
             $html .= '<input type="hidden" name="' . self::e($name) . '[]" value="">';
+
+            // 1.1.0: Select all ticks every choice except None of the above and Other. It needs the
+            // script, so it starts hidden; it has no name and is never sent.
+            if (!empty($field['select_all']) && !$locked) {
+                $html .= '<div class="form-check sf-select-all" hidden><input class="form-check-input" type="checkbox" id="' . $id . '-all" data-sf-select-all>'
+                    . '<label class="form-check-label" for="' . $id . '-all">' . self::e((string) ($field['select_all_label'] ?? Text::_('COM_SQUIDFORM_CHOICE_SELECT_ALL'))) . '</label></div>';
+            }
         }
 
         foreach ($options as $i => $o) {
@@ -145,7 +160,8 @@ final class ChoiceField extends AbstractField
                 . ($db !== '' ? ' aria-describedby="' . $db . '"' : '')
                 . ($bad ? ' aria-invalid="true"' : '')
                 . (!$multi && self::required($field) ? ' required' : '')
-                . ($locked || isset($full[$o['value']]) ? ' disabled' : '') . '>'
+                . ($locked || isset($full[$o['value']]) ? ' disabled' : '')
+                . ($o['value'] === Options::NONE ? ' data-sf-none' : '') . ($o['value'] === Options::OTHER ? ' data-sf-other' : '') . '>'
                 . '<label class="form-check-label" for="' . $oid . '">' . self::e($o['label']) . '</label></div>';
         }
 
@@ -199,6 +215,11 @@ final class ChoiceField extends AbstractField
 
         if (\in_array($field['type'], ['checkboxes', 'multiselect'], true)) {
             $n = \count((array) $value);
+
+            // 1.1.0: None of the above goes alone, and answers the question by itself.
+            if (\in_array(Options::NONE, (array) $value, true)) {
+                return $n > 1 ? [$path => Text::sprintf('COM_SQUIDFORM_ERR_NONE_ALONE', $label, (string) ($field['none_label'] ?? Text::_('COM_SQUIDFORM_CHOICE_NONE')))] : [];
+            }
 
             if (isset($rules['min_selected']) && $n < (int) $rules['min_selected']) {
                 return [$path => Text::sprintf('COM_SQUIDFORM_ERR_MIN_SELECTED', $label, (int) $rules['min_selected'])];

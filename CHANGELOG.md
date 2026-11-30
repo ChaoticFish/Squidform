@@ -7,6 +7,11 @@ The detailed entries before 1.0.3 were lost with the old source folder (2026-11-
 1.0.3 and 1.0.4 were never released on their own; everything below and in 1.0.3 ships as 1.1.0.
 
 ### Added
+- **"Other" with its own box** (radio buttons, tick boxes, dropdowns; `"other": true`): an Other choice goes last, and picking it shows a box that has to be filled in. The box is a field of its own, `{key}_other`, so it's stored, exported, shown in `{data:_all}` and usable in conditions and emails like any field. Its wording (`other_label`, `other_text`) can be set and translated.
+- **"None of the above"** (tick boxes, several-choice dropdowns; `"none": true`): it goes alone (picking it clears the others, and the server refuses it with anything else) and answers a required question by itself.
+- **"Select all"** (tick boxes; `"select_all": true`): ticks every choice except None of the above and Other, shows "mixed" when some are ticked. It needs the script, so it's hidden without it, and it's never saved.
+- **Random order** (`"shuffle": true`) for choice lists, image choices and the rows of a grid: each person gets their own order, kept while they fill in the form (errors, pages); None of the above and Other stay last; staff screens keep the order as written.
+- Pick at least / Pick at most (already there since 0.8) are now listed with these in the builder.
 - **`{AUTO_FIELDS}` works** (any case, spaces allowed) and means `{data:_all}`, in email subjects and bodies and messages. The ChronoForms importers turn it into `{data:_all}`. (Fishie's report: a sender's own email went out showing `{AUTO_FIELDS}`.)
 - **"Check before it goes live"**: the builder lists text in emails and messages that looks like a placeholder but isn't one (`{SOMETHING}`, an unknown `{ns:item}`, or `{data:KEY}` for a field the form doesn't have), each with a Show button. It doesn't stop publishing; Save repeats it as a warning.
 

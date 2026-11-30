@@ -65,7 +65,7 @@ final class Options
     public static function resolve(array $field, mixed $parentValue = null, ?Placeholders $ph = null): array
     {
         $opts = $field['options'] ?? [];
-        $ck   = md5(json_encode([$field['key'] ?? '', $opts, $parentValue]));
+        $ck   = md5(json_encode([$field['key'] ?? '', $opts, $parentValue, $field['type'] ?? '', $field['other'] ?? null, $field['other_label'] ?? null, $field['none'] ?? null, $field['none_label'] ?? null]));
 
         if (isset(self::$cache[$ck])) {
             return self::$cache[$ck];
@@ -88,7 +88,32 @@ final class Options
             $list = [];
         }
 
-        return self::$cache[$ck] = $list;
+        return self::$cache[$ck] = self::withExtras($field, $list);
+    }
+
+    /** 1.1.0: the reserved values of "Other" and "None of the above". */
+    public const OTHER = '_other';
+    public const NONE  = '_none';
+
+    /**
+     * 1.1.0: "None of the above" and "Other" go after the field's own choices
+     * (None first, Other last), with their labels (translatable; defaults from
+     * the language file).
+     *
+     * @param list<array{value: string, label: string}> $list
+     * @return list<array{value: string, label: string}>
+     */
+    private static function withExtras(array $field, array $list): array
+    {
+        if (!empty($field['none']) && \in_array($field['type'] ?? '', ['checkboxes', 'multiselect'], true)) {
+            $list[] = ['value' => self::NONE, 'label' => (string) ($field['none_label'] ?? \Joomla\CMS\Language\Text::_('COM_SQUIDFORM_CHOICE_NONE'))];
+        }
+
+        if (!empty($field['other']) && \in_array($field['type'] ?? '', ['radios', 'checkboxes', 'select', 'multiselect'], true)) {
+            $list[] = ['value' => self::OTHER, 'label' => (string) ($field['other_label'] ?? \Joomla\CMS\Language\Text::_('COM_SQUIDFORM_CHOICE_OTHER'))];
+        }
+
+        return $list;
     }
 
     /**
@@ -111,7 +136,9 @@ final class Options
 
         $map = [];
 
-        foreach (self::resolve(['key' => ($field['key'] ?? '') . '#all', 'options' => $opts]) as $o) {
+        $all = ['key' => ($field['key'] ?? '') . '#all', 'options' => $opts] + array_intersect_key($field, array_flip(['type', 'other', 'other_label', 'none', 'none_label']));
+
+        foreach (self::resolve($all) as $o) {
             $map[$o['value']] = $o['label'];
         }
 

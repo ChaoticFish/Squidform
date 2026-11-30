@@ -785,6 +785,56 @@ final class Schema
             }
         }
 
+        // 1.1.0: "Other" (with its own box), "None of the above", Select all, random order.
+        foreach (['other', 'none', 'select_all', 'shuffle'] as $b) {
+            if (\array_key_exists($b, $field) && !\is_bool($field[$b])) {
+                $errors[] = $where . ': "' . $b . '" must be true or false.';
+            }
+        }
+
+        foreach (['other_label', 'other_text', 'none_label', 'select_all_label'] as $t) {
+            if (\array_key_exists($t, $field) && (!\is_string($field[$t]) || trim($field[$t]) === '' || mb_strlen($field[$t]) > 200)) {
+                $errors[] = $where . ': "' . $t . '" is text of up to 200 characters.';
+            }
+        }
+
+        if (!empty($field['other'])) {
+            if (!\in_array($type, ['radios', 'checkboxes', 'select', 'multiselect'], true)) {
+                $errors[] = $where . ': "other" (an Other choice with its own box) is for radio buttons, tick boxes and dropdowns.';
+            } elseif ($inRepeater) {
+                $errors[] = $where . ': an Other choice can’t go inside a repeating group.';
+            } elseif (\is_string($key) && preg_match(self::KEY_PATTERN, $key)) {
+                // Its box is a field of its own, {key}_other: it's stored, exported and usable in emails like any field.
+                if (mb_strlen($key) > 58) {
+                    $errors[] = $where . ': with an Other choice the key can be at most 58 characters (its box is "' . $key . '_other").';
+                } elseif (self::checkKey($key . '_other', $where . '’s Other box', $keys, $errors)) {
+                    $fieldKeys[$key . '_other'] = ['page' => $page, 'parent' => $parent];
+                }
+            }
+        }
+
+        if (!empty($field['none']) && !\in_array($type, ['checkboxes', 'multiselect'], true)) {
+            $errors[] = $where . ': "none" (None of the above) is for tick boxes and dropdowns that take several choices.';
+        }
+
+        if (!empty($field['select_all']) && $type !== 'checkboxes') {
+            $errors[] = $where . ': "select_all" is for tick boxes.';
+        }
+
+        if (!empty($field['shuffle']) && !\in_array($type, ['radios', 'checkboxes', 'select', 'multiselect', 'imagechoice', 'grid'], true)) {
+            $errors[] = $where . ': "shuffle" (random order) is for choice lists and the rows of a grid.';
+        }
+
+        foreach (['other' => Options::OTHER, 'none' => Options::NONE] as $flag => $reserved) {
+            if (!empty($field[$flag]) && \is_array($field['options']['static'] ?? null)) {
+                foreach ($field['options']['static'] as $o) {
+                    if ((\is_array($o) ? (string) ($o['value'] ?? '') : (string) $o) === $reserved) {
+                        $errors[] = $where . ': the value "' . $reserved . '" is kept for the ' . ($flag === 'other' ? 'Other' : 'None of the above') . ' choice; rename that choice.';
+                    }
+                }
+            }
+        }
+
         // 0.13.0: named values are calculations that aren't shown.
         if (!empty($field['named']) && ($type !== 'calc' || $inRepeater)) {
             $errors[] = $where . ': "named" is for a Calculation outside a repeating group (a value worked out once and not shown).';
@@ -1554,6 +1604,33 @@ final class Schema
      * @param  list<array<string, mixed>> $pages
      * @return list<array<string, mixed>>
      */
+    /**
+     * 1.1.0: a choice field with "other": true gets a text box of its own,
+     * {key}_other, right after it, shown (and needed) only while Other is picked.
+     * It's an ordinary field to the engine: stored, exported, in {data:_all}.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function otherBox(array $f): ?array
+    {
+        if (empty($f['other']) || !isset($f['key']) || !\in_array($f['type'] ?? '', ['radios', 'checkboxes', 'select', 'multiselect'], true)) {
+            return null;
+        }
+
+        $when = ['field' => $f['key'], 'op' => 'eq', 'value' => Options::OTHER];
+
+        return array_filter([
+            'key'          => $f['key'] . '_other',
+            'type'         => 'text',
+            'label'        => (string) ($f['other_text'] ?? \Joomla\CMS\Language\Text::sprintf('COM_SQUIDFORM_CHOICE_OTHER_SAY', (string) ($f['label'] ?? $f['key']))),
+            'companion_of' => $f['key'],
+            'show_if'      => !empty($f['show_if']) ? ['all' => [$f['show_if'], $when]] : $when,
+            'rules'        => ['required' => true, 'max_length' => 500],
+            'width'        => $f['width'] ?? null,
+            'editable'     => $f['editable'] ?? null,
+        ], static fn ($v) => $v !== null);
+    }
+
     private static function withSections(array $pages): array
     {
         // Sections that hold their fields (0.9.1) are laid out flat for the
@@ -1573,6 +1650,10 @@ final class Schema
 
                     foreach ($kids as $k) {
                         $flat[] = $k;
+
+                        if (\is_array($k) && ($c = self::otherBox($k)) !== null) {
+                            $flat[] = $c;
+                        }
                     }
 
                     $flat[] = ['key' => $f['key'] . '__end', 'type' => 'section_end'];
@@ -1580,6 +1661,10 @@ final class Schema
                 }
 
                 $flat[] = $f;
+
+                if (\is_array($f) && ($c = self::otherBox($f)) !== null) {
+                    $flat[] = $c;
+                }
             }
 
             $pg['fields'] = $flat;

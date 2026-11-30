@@ -22,6 +22,30 @@ final class RenderContext
     /** @var array<string, array<string, int>> places left per capped choice: key => value => left (0.10.0) */
     public array $capacity = [];
 
+    /** 1.1.0: the visitor's run id; random order ("shuffle") is fixed by it, so it stays put across errors and pages. Empty = as written. */
+    public string $seed = '';
+
+    /**
+     * 1.1.0: a field's items in this visitor's random order, when "shuffle" is on.
+     * The same visitor always gets the same order; staff screens (no seed) keep the order as written.
+     *
+     * @template T
+     * @param list<T> $items
+     * @param callable(T): string $id
+     * @return list<T>
+     */
+    public function shuffled(array $field, array $items, callable $id): array
+    {
+        if (empty($field['shuffle']) || $this->seed === '' || \count($items) < 2) {
+            return $items;
+        }
+
+        $salt = $this->seed . '|' . ($field['key'] ?? '');
+        usort($items, static fn ($a, $b) => strcmp(hash('sha256', $salt . '|' . $id($a)), hash('sha256', $salt . '|' . $id($b))));
+
+        return $items;
+    }
+
     /**
      * @param   array<string, string>  $errors   Field path => message.
      * @param   array<string, mixed>   $data     All current top-level values.

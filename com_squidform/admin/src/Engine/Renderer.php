@@ -103,8 +103,15 @@ final class Renderer
         $look   = Looks::classes(Looks::of($schema));
 
         $state = State::get($alias);
+        $fresh = (int) ($state['version'] ?? 0) !== $versionId;
         $state = State::forVersion($state, $versionId);
         $out   = '';
+
+        // 1.1.0: random order is fixed by the run id, so a form that uses it keeps
+        // its run from the first view (otherwise the first Send would reshuffle).
+        if ($fresh && preg_match('/"shuffle":\s*true/', $schema->toJson())) {
+            State::put($alias, $state);
+        }
 
         // Save and finish later (0.11.0): a signed-in person's draft comes back by itself.
         if (Resume::enabled($schema, $user)) {
@@ -196,6 +203,7 @@ final class Renderer
         $ph = new Placeholders($schema, $user, $data, $ctx->vars, $ctx->outputs, $form);
         $ph->onPage = true;
         $rc = new RenderContext($schema, $alias, $ph, $errors, $data, $locked);
+        $rc->seed = (string) ($state['run'] ?? '');
         $rc->capacity = Limits::capacity((int) $form['id'], array_values(array_filter($schema->pageFields($page), static fn ($f) => Limits::caps($f) !== [])));
 
         $fieldsHtml = Layout::render(

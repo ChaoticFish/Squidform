@@ -73,7 +73,7 @@ final class GridField extends AbstractField
         $id     = $rc->id($key);
         $name   = $rc->name($key);
         $cell   = self::cell($field);
-        $rows   = self::items($field['rows'] ?? []);
+        $rows   = $rc->shuffled($field, self::items($field['rows'] ?? []), static fn ($r) => (string) $r['value']); // 1.1.0: rows in random order
         $cols   = self::items($field['columns'] ?? []);
         $vals   = \is_array($value) ? $value : [];
         $err    = $rc->error($key) !== null;

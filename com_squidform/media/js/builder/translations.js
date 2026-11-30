@@ -17,7 +17,9 @@ export function install(B) {
     const on = new Set(Array.isArray(S.model.settings?.languages) ? S.model.settings.languages : []);
     return (B.catalog.languages || []).filter((l) => on.has(l.tag) && !l.joke && l.tag !== B.catalog.langBase);
   };
-  const NAMES = { label: 'Label', help: 'Help text', placeholder: 'Placeholder', content: 'Text', row_label: 'Row name', add_label: '“Add” button', prefix: 'Before the value', suffix: 'After the value', terms: 'Terms to agree to', agree_label: '“I agree” tick box' };
+  const NAMES = { label: 'Label', help: 'Help text', placeholder: 'Placeholder', content: 'Text', row_label: 'Row name', add_label: '“Add” button', prefix: 'Before the value', suffix: 'After the value', terms: 'Terms to agree to', agree_label: '“I agree” tick box', other_label: '“Other” choice', other_text: 'Label of the Other box', none_label: '“None of the above”', select_all_label: '“Select all”' };
+  // 1.1.0: words that come from the language file unless the form sets them; listed when the field uses them.
+  const DEFAULTS = { other_label: (f) => f.other && 'Other', other_text: (f) => f.other && `${f.label || f.key}: other (please say)`, none_label: (f) => f.none && 'None of the above', select_all_label: (f) => f.select_all && 'Select all' };
   const LISTS = { opt: 'Choice', row: 'Row', col: 'Column' };
   const SETS = { intro: 'Text above the form', submit_label: 'Button on the last page', success_message: 'Message after sending', review_title: 'Review page title', review_intro: 'Review page text', before_message: 'Before it opens', closed_message: 'When it’s closed', full_message: 'When it’s full', user_message: 'When they’ve sent it enough' };
   const long = (s) => s.length > 70 || /[<\n]/.test(s);
@@ -38,7 +40,10 @@ export function install(B) {
     const walk = (fields, group) => (fields || []).forEach((f) => {
       if (!f || !f.key) return;
       const g = `${group} › ${f.label || f.key}`;
-      T().field.forEach((p) => { if (typeof f[p] === 'string' && f[p] !== '') out.push({ group: g, path: `f.${f.key}.${p}`, what: NAMES[p] || p, text: f[p] }); });
+      T().field.forEach((p) => {
+        const text = typeof f[p] === 'string' && f[p] !== '' ? f[p] : (DEFAULTS[p] ? DEFAULTS[p](f) : '');
+        if (text) out.push({ group: g, path: `f.${f.key}.${p}`, what: NAMES[p] || p, text });
+      });
       if (Array.isArray(f.options?.static)) list(g, f, f.options.static, 'opt');
       Object.entries(T().lists).forEach(([prop, part]) => { if (Array.isArray(f[prop])) list(g, f, f[prop], part); });
       if (Array.isArray(f.fields)) walk(f.fields, group);
