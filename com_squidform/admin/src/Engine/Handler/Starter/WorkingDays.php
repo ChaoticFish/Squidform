@@ -62,9 +62,12 @@ final class WorkingDays extends Starter
         $off = [];
 
         foreach (preg_split('/[\s,;]+/', self::text($settings, 'holidays', '', 4000), -1, PREG_SPLIT_NO_EMPTY) as $h) {
-            if (self::date($h, $tz) !== null) {
-                $off[$h] = true;
+            if (self::date($h, $tz) === null) {
+                // Strict: a holiday that isn't a real YYYY-MM-DD date stops the action rather than being skipped or guessed at.
+                return ActionResult::fail('Working days: holiday "' . mb_substr($h, 0, 40) . '" isn’t a date written as YYYY-MM-DD.');
             }
+
+            $off[$h] = true;
         }
 
         for ($left = $days; $left > 0;) {

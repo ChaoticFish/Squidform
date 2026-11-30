@@ -11,6 +11,7 @@ namespace SquidForm\Plugin\System\SquidForm\Extension;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
+use SquidForm\Component\SquidForm\Administrator\Engine\LogFile;
 use SquidForm\Component\SquidForm\Administrator\Engine\Renderer;
 
 \defined('_JEXEC') or die;
@@ -33,9 +34,18 @@ final class SquidForm extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
+            'onAfterInitialise'     => 'onAfterInitialise',
             'onAfterDispatch'       => 'onAfterDispatch',
             'onPageCacheIsExcluded' => 'onPageCacheIsExcluded',
         ];
+    }
+
+    /** SquidForm's warnings go to administrator/logs/com_squidform.log.php (forms in modules and articles too). */
+    public function onAfterInitialise(Event $event): void
+    {
+        if (class_exists(LogFile::class)) {
+            LogFile::register();
+        }
     }
 
     /**

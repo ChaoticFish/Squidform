@@ -2,7 +2,9 @@
 
 The detailed entries before 1.0.3 were lost with the old source folder (2026-11-20) and were rebuilt from the release notes, the roadmap and the landing page's changelog, so they're shorter than the originals.
 
-## Unreleased (next update)
+## Unreleased (1.1.0)
+
+1.0.3 and 1.0.4 were never released on their own; everything below and in 1.0.3 ships as 1.1.0.
 
 ### Added
 - **`{AUTO_FIELDS}` works** (any case, spaces allowed) and means `{data:_all}`, in email subjects and bodies and messages. The ChronoForms importers turn it into `{data:_all}`. (Fishie's report: a sender's own email went out showing `{AUTO_FIELDS}`.)
@@ -13,6 +15,9 @@ The detailed entries before 1.0.3 were lost with the old source folder (2026-11-
 - **Builder:** a dropdown's, radio list's or tick-box list's Choices settings showed a stray "null" (screen readers read it out). A new test opens every field type's settings and checks for this.
 - **Accessibility (WCAG 2.4.2):** a form's page now has its own browser title: the form's title (or the menu item's page title), with the step first on a form with several pages ("Step 2 of 3: Contact details - Visitor request"). Before, it kept the home page's title.
 - **Accessibility:** a submission whose summary was blank had a link with no words in the admin Submissions list (now "(no values)"). In Atum's dark mode, the Reject, Withdraw and Remove delegate buttons and the Delete permanently heading were too faint; they now use colours that read in both modes.
+- **Failed actions are logged where an admin can find them:** `administrator/logs/com_squidform.log.php` (Joomla's log folder). Before, SquidForm's warnings went to a log category nothing listened to, so a failed action (a misconfigured starter, an email that couldn't be sent) was only visible in the debug panel.
+- **Working days** refuses a holiday that isn't a real YYYY-MM-DD date (the action fails and says which one, in the log) instead of skipping it.
+- **Tidy text** fixes names word by word: `mARY o'neil` (caps lock) becomes `Mary O'Neil`. A word that starts with a capital and has small letters ("DeShawn", "McAllister") is still left as typed.
 - **Preview:** Escape now closes it after you've clicked inside it (the key used to go to the preview page, so keyboard users had to tab back to Close).
 
 ### Scanner Tools add-on 1.0.3

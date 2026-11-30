@@ -164,15 +164,23 @@ final class TidyText extends Starter
 
     private function proper(string $v): string
     {
-        // Leave mixed case alone (someone typed "DeShawn" or "McAllister" on purpose).
-        if ($v === '' || ($v !== mb_strtolower($v) && $v !== mb_strtoupper($v))) {
+        if ($v === '') {
             return $v;
         }
 
-        $words = explode(' ', mb_strtolower($v));
+        $words = explode(' ', $v);
 
         foreach ($words as $i => $w) {
+            // Leave a word alone when it starts with a capital and has small letters too:
+            // someone typed "DeShawn" or "McAllister" on purpose. "mARY" (caps lock) and "MARY" are fixed.
+            if (preg_match('/^\p{Lu}/u', $w) && $w !== mb_strtoupper($w)) {
+                continue;
+            }
+
+            $w = mb_strtolower($w);
+
             if ($i > 0 && \in_array($w, self::SMALL, true)) {
+                $words[$i] = $w;
                 continue;
             }
 

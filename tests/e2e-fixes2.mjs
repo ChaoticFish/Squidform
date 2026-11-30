@@ -82,8 +82,12 @@ await step('Working days takes strict dates', async () => {
   const g = await L.site();
   await g.goto(L.formUrl('t-wd'));
   await L.fill(g, { f_start: '2027-03-05' });
-  await L.next(g);
-  ok(L.latest('t-wd').data.f_due === '2027-03-11' || /holiday|date/i.test(await L.text(g, '#sf-t-wd')), 'holidays written as words or impossible dates are refused, not guessed at');
+  await L.submit(g);
+  const due = L.latest('t-wd')?.data?.f_due;
+  ok(due !== '2027-03-10' && due !== '2027-03-09', `holidays written as words or impossible dates are refused, not guessed at (due: ${due ?? 'none'})`);
+  const log = path.join(L.SITE, 'administrator/logs/com_squidform.log.php');
+  ok(fs.existsSync(log) && /t-wd" action "a_workingdays" \(run_php\) failed: Working days: holiday "next" isn’t a date/.test(fs.readFileSync(log, 'utf8')),
+    'the reason goes to administrator/logs/com_squidform.log.php for the admin');
   L.deleteForms('t-wd');
 });
 
