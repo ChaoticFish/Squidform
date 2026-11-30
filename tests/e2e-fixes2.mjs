@@ -24,21 +24,44 @@ const y = new Date().getFullYear();
 
 await step('Next number never repeats', async () => {
   L.makeForm('t-num', form([{ key: 'f_ref', type: 'hidden', label: 'Ref' }, { key: 'f_name', type: 'text', label: 'Name' }], [php('NextNumber', { prefix: 'NUM', field: 'f_ref' }), save]));
-  // Five people press Send at the same moment.
-  const pages = await Promise.all([...Array(5)].map(() => L.site()));
+  // Eight people press Send at the same moment (more than the test server's workers, so
+  // MariaDB can deadlock; 1.1.0 tries the save again, so everyone's goes through).
+  const logFile = path.join(L.SITE, 'administrator/logs/com_squidform.log.php');
+  const logBefore = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').length : 0;
+  const pages = await Promise.all([...Array(8)].map(() => L.site()));
   await Promise.all(pages.map((p) => p.goto(L.formUrl('t-num'))));
   await Promise.all(pages.map((p, i) => L.fill(p, { f_name: `P${i}` })));
   await Promise.all(pages.map((p) => L.submit(p)));
   const refs = L.sql(`SELECT GROUP_CONCAT(f_ref ORDER BY f_ref) FROM jos_sfd_t_num`).split(',');
-  ok(refs.length === 5 && new Set(refs).size === 5, `five at once get five different numbers (${refs.join(' ')})`);
-  ok(refs.at(-1) === `NUM-${y}-0005`, 'numbered 1 to 5 with no gaps');
-  L.sql(`DELETE s, d FROM jos_squidform_submissions s JOIN jos_sfd_t_num d ON d.submission_id=s.id WHERE d.f_ref='NUM-${y}-0005'`);
+  ok(refs.length === 8 && new Set(refs).size === 8, `eight at once get eight different numbers (${refs.join(' ')})`);
+  ok(refs.at(-1) === `NUM-${y}-0008`, 'numbered 1 to 8 with no gaps');
+  const newLog = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').slice(logBefore) : '';
+  ok(!/t-num" submit failed/.test(newLog), 'no save failed (a deadlock is tried again)');
+  L.sql(`DELETE s, d FROM jos_squidform_submissions s JOIN jos_sfd_t_num d ON d.submission_id=s.id WHERE d.f_ref='NUM-${y}-0008'`);
   await L.send(await L.site(), 't-num', { f_name: 'After' });
-  ok(L.latest('t-num').data.f_ref === `NUM-${y}-0006`, 'deleting the last one doesn\'t hand its number out again');
+  ok(L.latest('t-num').data.f_ref === `NUM-${y}-0009`, 'deleting the last one doesn\'t hand its number out again');
   L.saveForm('t-num', form([{ key: 'f_ref', type: 'hidden', label: 'Ref' }, { key: 'f_name', type: 'text', label: 'Name' }], [php('NextNumber', { prefix: 'NUM', field: 'f_ref' }), save], { test_mode: true }));
   await L.send(await L.site(), 't-num', { f_name: 'Test' });
   ok(L.latest('t-num').data.f_ref === `TEST-NUM-${y}-0001`, `test mode has its own counter (${L.latest('t-num').data.f_ref})`);
   L.deleteForms('t-num');
+});
+
+await step('A deadlock is tried again, and nothing is sent twice', async () => {
+  const dir = path.join(L.SITE, 'administrator/squidform-handlers');
+  fs.copyFileSync(path.join(L.FIXTURES, 'handlers/FakeDeadlock.php'), path.join(dir, 'FakeDeadlock.php'));
+  fs.rmSync(path.join(dir, 'FakeDeadlock.tries'), { force: true });
+  L.makeForm('t-dead', form([{ key: 'f_name', type: 'text', label: 'Name' }], [save, php('FakeDeadlock', {}),
+    { key: 'a_mail', type: 'email', config: { to: 'dead@example.test', subject: 'Once', body: '{data:f_name}' } }]));
+  L.clearMail();
+  ok(await L.send(await L.site(), 't-dead', { f_name: 'Retry me' }) !== false, 'sent');
+  ok(fs.readFileSync(path.join(dir, 'FakeDeadlock.tries'), 'utf8') === '2', 'the save ran twice (the first try hit the deadlock)');
+  ok(L.sql("SELECT COUNT(*) FROM jos_sfd_t_dead") === '1', 'one submission saved');
+  const sent = (await L.waitMail(1)).filter((m) => String(m.to).includes('dead@example.test'));
+  await L.wait(1500);
+  ok(L.mails().filter((m) => String(m.to).includes('dead@example.test')).length === 1, 'one email (the failed try\'s email was never sent)');
+  ok(/saving again, try 2 of 3/.test(fs.readFileSync(path.join(L.SITE, 'administrator/logs/com_squidform.log.php'), 'utf8')), 'the retry is noted in the log');
+  for (const f of ['FakeDeadlock.php', 'FakeDeadlock.tries']) fs.rmSync(path.join(dir, f), { force: true });
+  L.deleteForms('t-dead');
 });
 
 await step('Blocked list', async () => {

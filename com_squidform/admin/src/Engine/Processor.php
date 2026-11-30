@@ -393,38 +393,51 @@ final class Processor
         // or altering a table would commit it (MySQL).
         FormData::ensureLive((int) $form['id'], $schema, (string) $form['alias']);
 
-        $ctx       = new Context($schema, $form, $versionId, $user, (string) $state['run'], $page);
-        $ctx->data = $data;
-        $ctx->original = $loaded['original'] ?? null;
-        $db        = SubmissionStore::db();
+        $db = SubmissionStore::db();
 
-        try {
-            $db->transactionStart();
-            Runner::run($ctx, $schema->actions($page, 'submit'));
-            $db->transactionCommit();
-        } catch (\Throwable $e) {
+        // 1.1.0: a deadlock (people sending at the same moment) is tried again, up to three
+        // times. Safe: emails, files and other side effects wait for the commit (afterCommit),
+        // so a failed try leaves nothing behind.
+        for ($try = 1; ; $try++) {
+            $ctx       = new Context($schema, $form, $versionId, $user, (string) $state['run'], $page);
+            $ctx->data = $data;
+            $ctx->original = $loaded['original'] ?? null;
+
             try {
-                $db->transactionRollback();
-            } catch (\Throwable) {
-                // ignore: original error matters
-            }
+                $db->transactionStart();
+                Runner::run($ctx, $schema->actions($page, 'submit'));
+                $db->transactionCommit();
+                break;
+            } catch (\Throwable $e) {
+                try {
+                    $db->transactionRollback();
+                } catch (\Throwable) {
+                    // ignore: original error matters
+                }
 
-            $state['data'] = $data;
+                if ($try < 3 && SubmissionStore::isDeadlock($e)) {
+                    Log::add('SquidForm form "' . $alias . '": the database was busy (deadlock); saving again, try ' . ($try + 1) . ' of 3.', Log::INFO, 'squidform');
+                    usleep(random_int(20000, 150000));
+                    continue;
+                }
 
-            // 0.15.0: a handler said no (Handler\Refused): show its reason, keep the answers.
-            if ($e instanceof Handler\Refused) {
-                $field           = $e->field !== '' && $schema->field($e->field) !== null ? $e->field : '_form';
-                $state['errors'] = [$field => mb_substr(strip_tags($e->getMessage()), 0, 500)];
+                $state['data'] = $data;
+
+                // 0.15.0: a handler said no (Handler\Refused): show its reason, keep the answers.
+                if ($e instanceof Handler\Refused) {
+                    $field           = $e->field !== '' && $schema->field($e->field) !== null ? $e->field : '_form';
+                    $state['errors'] = [$field => mb_substr(strip_tags($e->getMessage()), 0, 500)];
+                    State::put($alias, $state);
+
+                    return $back;
+                }
+
+                Log::add('SquidForm form "' . $alias . '" submit failed: ' . $e->getMessage(), Log::ERROR, 'squidform');
+                $state['errors'] = ['_form' => Text::_('COM_SQUIDFORM_ERR_SAVE')];
                 State::put($alias, $state);
 
                 return $back;
-            }
-
-            Log::add('SquidForm form "' . $alias . '" submit failed: ' . $e->getMessage(), Log::ERROR, 'squidform');
-            $state['errors'] = ['_form' => Text::_('COM_SQUIDFORM_ERR_SAVE')];
-            State::put($alias, $state);
-
-            return $back;
+        }
         }
 
         $data = $ctx->data;
@@ -537,34 +550,45 @@ final class Processor
                 return self::backWithErrors($schema, $alias, $back, $state, $data, $full, $page);
             }
 
-            $ctx        = new Context($schema, $form, $versionId, $user, (string) $state['run'], $last);
-            $ctx->data  = $data;
-            $ctx->original = $loaded['original'] ?? null;
-            $db         = SubmissionStore::db();
+            $db = SubmissionStore::db();
 
-            try {
-                $db->transactionStart();
-                Runner::run($ctx, $schema->actions($last, 'submit'));
-                // E-signatures (0.11.0) are recorded with the submission they sign.
-                ESign::record($ctx);
-                $db->transactionCommit();
-            } catch (\Throwable $e) {
+            // 1.1.0: a deadlock is tried again, up to three times (see above).
+            for ($try = 1; ; $try++) {
+                $ctx        = new Context($schema, $form, $versionId, $user, (string) $state['run'], $last);
+                $ctx->data  = $data;
+                $ctx->original = $loaded['original'] ?? null;
+
                 try {
-                    $db->transactionRollback();
-                } catch (\Throwable) {
-                    // ignore: original error matters
-                }
+                    $db->transactionStart();
+                    Runner::run($ctx, $schema->actions($last, 'submit'));
+                    // E-signatures (0.11.0) are recorded with the submission they sign.
+                    ESign::record($ctx);
+                    $db->transactionCommit();
+                    break;
+                } catch (\Throwable $e) {
+                    try {
+                        $db->transactionRollback();
+                    } catch (\Throwable) {
+                        // ignore: original error matters
+                    }
 
-                // 0.15.0: a handler said no (Handler\Refused): show its reason, keep the answers.
-                if ($e instanceof Handler\Refused) {
-                    $field = $e->field !== '' && $schema->field($e->field) !== null ? $e->field : '_form';
+                    if ($try < 3 && SubmissionStore::isDeadlock($e)) {
+                        Log::add('SquidForm form "' . $alias . '": the database was busy (deadlock); saving again, try ' . ($try + 1) . ' of 3.', Log::INFO, 'squidform');
+                    usleep(random_int(20000, 150000));
+                        continue;
+                    }
 
-                    return self::backWithErrors($schema, $alias, $back, $state, $data, [$field => mb_substr(strip_tags($e->getMessage()), 0, 500)], $page);
-                }
+                    // 0.15.0: a handler said no (Handler\Refused): show its reason, keep the answers.
+                    if ($e instanceof Handler\Refused) {
+                        $field = $e->field !== '' && $schema->field($e->field) !== null ? $e->field : '_form';
 
-                Log::add('SquidForm form "' . $alias . '" submit failed: ' . $e->getMessage(), Log::ERROR, 'squidform');
+                        return self::backWithErrors($schema, $alias, $back, $state, $data, [$field => mb_substr(strip_tags($e->getMessage()), 0, 500)], $page);
+                    }
 
-                return self::backWithErrors($schema, $alias, $back, $state, $data, ['_form' => Text::_('COM_SQUIDFORM_ERR_SAVE')], $page);
+                    Log::add('SquidForm form "' . $alias . '" submit failed: ' . $e->getMessage(), Log::ERROR, 'squidform');
+
+                    return self::backWithErrors($schema, $alias, $back, $state, $data, ['_form' => Text::_('COM_SQUIDFORM_ERR_SAVE')], $page);
+            }
             }
         } finally {
             Limits::unlock();

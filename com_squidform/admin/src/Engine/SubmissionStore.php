@@ -99,4 +99,19 @@ final class SubmissionStore
     {
         return ClientIp::get();
     }
+
+    /**
+     * 1.1.0: MySQL/MariaDB said "deadlock" (1213) or "lock wait timeout" (1205): the
+     * transaction was rolled back and can simply be tried again.
+     */
+    public static function isDeadlock(\Throwable $e): bool
+    {
+        for ($x = $e; $x !== null; $x = $x->getPrevious()) {
+            if (\in_array((int) $x->getCode(), [1213, 1205], true) || preg_match('/\bDeadlock found\b|\bLock wait timeout\b/i', $x->getMessage())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
