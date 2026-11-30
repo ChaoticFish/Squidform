@@ -84,10 +84,10 @@ export function componentRules(rules) {
 }
 export const groupId = (title) => Number(sql(`SELECT id FROM jos_usergroups WHERE title='${esc(title)}'`));
 /** Saves a new definition for an existing form (as Save in the admin: checks, a new version, new columns). */
-export function saveForm(alias, def, note = '') {
+export function saveForm(alias, def, note = '', confirm = '') {
   const file = path.join(os.tmpdir(), `sf-save-${alias}-${process.pid}.json`);
   fs.writeFileSync(file, typeof def === 'string' ? def : JSON.stringify(def));
-  try { return JSON.parse(sf('save', alias, file, note)).id; } finally { fs.unlinkSync(file); }
+  try { return JSON.parse(sf('save', alias, file, note, confirm)).id; } finally { fs.unlinkSync(file); }
 }
 export function deleteForms(...aliases) { if (aliases.length) sf('delete', ...aliases); }
 export const formId = (alias) => Number(sql(`SELECT id FROM jos_squidform_forms WHERE alias='${esc(alias)}'`));

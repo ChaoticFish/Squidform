@@ -329,6 +329,29 @@ final class Schema
             }
         }
 
+        // 1.1.0: anonymity. Soft: who sent each answer is kept apart, for Super Users only.
+        // Hard: who sent it is never kept, and dates are kept only as finely as chosen.
+        $set  = \is_array($data['settings'] ?? null) ? $data['settings'] : [];
+        $anon = $set['anonymity'] ?? null;
+
+        if ($anon !== null && !\in_array($anon, Anonymity::LEVELS, true)) {
+            $errors[] = 'settings.anonymity is "soft" or "hard" (leave it out for a form that keeps who sent each answer).';
+        }
+
+        if (\array_key_exists('anonymous_dates', $set)) {
+            if ($anon !== 'hard') {
+                $errors[] = 'settings.anonymous_dates goes with "anonymity": "hard".';
+            } elseif (!\in_array($set['anonymous_dates'], Anonymity::DATES, true)) {
+                $errors[] = 'settings.anonymous_dates is ' . implode(', ', Anonymity::DATES) . ' (how finely the date each answer came in is kept).';
+            }
+        }
+
+        if (\in_array($anon, Anonymity::LEVELS, true)) {
+            foreach (Anonymity::problems($data) as $p) {
+                $errors[] = $p;
+            }
+        }
+
         $errors = array_merge($errors, Lang::problems($data['translations'] ?? null));
 
         $pages = $data['pages'] ?? null;

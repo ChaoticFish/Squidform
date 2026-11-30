@@ -291,3 +291,25 @@ CREATE TABLE IF NOT EXISTS `#__squidform_counters` (
   `modified` datetime NOT NULL,
   PRIMARY KEY (`form_id`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
+
+-- Anonymity (1.1.0). Soft: who sent each answer to a Soft anonymous form,
+-- kept apart from the answer; only Super Users see it.
+CREATE TABLE IF NOT EXISTS `#__squidform_identity` (
+  `submission_id` int unsigned NOT NULL,
+  `form_id` int unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL DEFAULT 0,
+  `ip` varchar(45) NOT NULL DEFAULT '',
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`submission_id`),
+  KEY `idx_form` (`form_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
+
+-- "Has answered" (1.1.0): for one response per person on anonymous forms.
+-- A keyed hash of the account or invitation and a count; no link to any
+-- answer, and no time.
+CREATE TABLE IF NOT EXISTS `#__squidform_answered` (
+  `form_id` int unsigned NOT NULL,
+  `who` char(64) NOT NULL,
+  `answers` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`form_id`, `who`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;

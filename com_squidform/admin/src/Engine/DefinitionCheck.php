@@ -94,6 +94,12 @@ final class DefinitionCheck
             foreach ($fields as $f) {
                 if (\is_array($f) && isset($f['key'])) {
                     $keys[] = (string) $f['key'];
+
+                    // 1.1.0: an Other choice's box is a field of its own.
+                    if (!empty($f['other'])) {
+                        $keys[] = (string) $f['key'] . '_other';
+                    }
+
                     if (\is_array($f['fields'] ?? null)) {
                         $walk($f['fields']);
                     }
@@ -141,6 +147,11 @@ final class DefinitionCheck
                     $notes[] = ['message' => $msg, 'path' => $path, 'line' => JsonCheck::lineFor($path, $scan['paths']), 'column' => 1];
                 }
             }
+        }
+
+        // 1.1.0: on a Hard anonymous form, what would still say who someone is.
+        foreach (Anonymity::warnings($d) as $w) {
+            $notes[] = ['message' => Text::sprintf('COM_SQUIDFORM_NOTE_ANON_HARD', $w['text']), 'path' => '', 'line' => 0, 'column' => 1];
         }
 
         return $notes;

@@ -62,6 +62,9 @@ final class BuilderCatalog
             // 0.15.0: how many test submissions this form has (Settings → Test mode).
             'testCount' => $formId ? (int) SubmissionStore::db()->setQuery('SELECT COUNT(*) FROM ' . SubmissionStore::db()->quoteName('#__squidform_submissions') . ' WHERE form_id = ' . (int) $formId . ' AND is_test = 1')->loadResult() : 0,
             'canPurge'  => $formId && Acl::can('squidform.delete.hard', $formId),
+            // 1.1.0: the published level (anonymity only goes up) and how many answers a change would convert.
+            'savedAnonymity' => Anonymity::levelOfForm($formId),
+            'answerCount'    => $formId ? (int) SubmissionStore::db()->setQuery('SELECT COUNT(*) FROM ' . SubmissionStore::db()->quoteName('#__squidform_submissions') . ' WHERE form_id = ' . (int) $formId)->loadResult() : 0,
             // 0.15.0: languages: what the site offers, and what the form's words are written in.
             'languages' => array_map(static fn ($t) => ['tag' => $t, 'name' => Lang::packs()[$t][0], 'own' => Lang::packs()[$t][1], 'joke' => Lang::packs()[$t][3]], Lang::site()),
             'langBase'  => Lang::base(),

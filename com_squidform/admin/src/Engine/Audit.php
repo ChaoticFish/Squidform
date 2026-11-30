@@ -21,6 +21,13 @@ final class Audit
     /** @param array<string, mixed>|null $diff */
     public static function log(?int $submissionId, int $formId, int $userId, string $action, ?array $diff = null): void
     {
+        // 1.1.0: who a respondent is never goes into an anonymous form's Activity.
+        $userId = Anonymity::auditUser($submissionId, $formId, $userId, $action);
+
+        if ($userId === null) {
+            return;
+        }
+
         $row = (object) [
             'submission_id' => $submissionId,
             'form_id'       => $formId,

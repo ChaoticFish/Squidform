@@ -14,6 +14,7 @@ use Joomla\CMS\MVC\Model\AdminModel;
 use Joomla\Database\ParameterType;
 use SquidForm\Component\SquidForm\Administrator\Engine\FormData;
 use SquidForm\Component\SquidForm\Administrator\Engine\ApprovalFlow;
+use SquidForm\Component\SquidForm\Administrator\Engine\Anonymity;
 use SquidForm\Component\SquidForm\Administrator\Engine\DefinitionCheck;
 use SquidForm\Component\SquidForm\Administrator\Engine\Drafts;
 use SquidForm\Component\SquidForm\Administrator\Engine\Schema;
@@ -168,6 +169,33 @@ class FormModel extends AdminModel
             return false;
         }
 
+        // 1.1.0: anonymity only goes up (none → Soft → Hard), and answers already
+        // there are converted only after the person saving types the new level's name.
+        $anonFrom   = '';
+        $anonChange = null;
+
+        if ($formId > 0 && Factory::getApplication()->getInput()->get('task') !== 'save2copy') {
+            $anonFrom   = $was ? Anonymity::levelOf(json_decode((string) $was, true) ?: []) : '';
+            $anonChange = Anonymity::change($formId, $anonFrom, Anonymity::level($schema));
+            $typed      = strtoupper(trim((string) ($data['anonymity_confirm'] ?? '')));
+
+            if (isset($anonChange['refused'])) {
+                $this->setError(Text::_($anonChange['refused']));
+
+                return false;
+            }
+
+            if (isset($anonChange['confirm']) && $typed !== $anonChange['confirm']) {
+                Factory::getApplication()->setUserState('com_squidform.edit.form.anon_confirm', $anonChange);
+                $this->setError(Text::plural('COM_SQUIDFORM_ANON_CONFIRM_' . $anonChange['confirm'], $anonChange['count'], $anonChange['confirm']));
+
+                return false;
+            }
+        }
+
+        Factory::getApplication()->setUserState('com_squidform.edit.form.anon_confirm', null);
+        unset($data['anonymity_confirm']);
+
         // New forms (including Save as Copy) get a free alias: name, name-2, name-3 ...
         if (empty($data['id'])) {
             $base  = \Joomla\CMS\Filter\OutputFilter::stringURLSafe(($data['alias'] ?? '') ?: ($data['title'] ?? 'form')) ?: 'form';
@@ -234,6 +262,14 @@ class FormModel extends AdminModel
                 $db->setQuery($u)->execute();
 
                 Factory::getApplication()->enqueueMessage(Text::sprintf('COM_SQUIDFORM_VERSION_PUBLISHED', $next));
+            }
+
+            // 1.1.0: the answers already there, converted with the new version (same transaction).
+            if (isset($anonChange['confirm'])) {
+                $to = Anonymity::level($schema);
+                $n  = Anonymity::convert($id, $anonFrom, $to, Anonymity::dates($schema), false);
+                \SquidForm\Component\SquidForm\Administrator\Engine\Audit::log(null, $id, (int) Factory::getApplication()->getIdentity()->id, 'anonymity', ['from' => $anonFrom ?: 'none', 'to' => $to, 'answers' => $n]);
+                Factory::getApplication()->enqueueMessage(Text::plural('COM_SQUIDFORM_ANON_CONVERTED_' . strtoupper($to), $n));
             }
 
             $db->transactionCommit();

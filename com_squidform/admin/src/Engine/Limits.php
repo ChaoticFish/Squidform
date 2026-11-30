@@ -89,7 +89,10 @@ final class Limits
 
         $per = (int) $schema->setting('max_per_user', 0);
 
-        if ($per > 0 && (int) $user->id > 0 && self::count($formId, (int) $user->id) >= $per) {
+        // 1.1.0: an anonymous form counts from its "has answered" list (its answers carry no account).
+        $mine = static fn () => Anonymity::level($schema) !== '' ? Anonymity::answers($formId, 'u:' . (int) $user->id) : self::count($formId, (int) $user->id);
+
+        if ($per > 0 && (int) $user->id > 0 && $mine() >= $per) {
             return self::words($schema, 'user_message', Text::plural('COM_SQUIDFORM_LIMIT_USER', $per));
         }
 

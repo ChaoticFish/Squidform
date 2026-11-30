@@ -60,7 +60,7 @@ switch ($cmd) {
         $row = $db->setQuery('SELECT id, title, alias, state, access FROM #__squidform_forms WHERE alias = ' . $db->quote($alias))->loadAssoc();
         if (!$row) { fwrite(STDERR, "no form $alias\n"); exit(1); }
         $m = $app->bootComponent('com_squidform')->getMVCFactory()->createModel('Form', 'Administrator', ['ignore_request' => true]);
-        $data = $row + ['schema_json' => (string) file_get_contents($file), 'version_note' => (string) ($argv[5] ?? '')];
+        $data = $row + ['schema_json' => (string) file_get_contents($file), 'version_note' => (string) ($argv[5] ?? ''), 'anonymity_confirm' => (string) ($argv[6] ?? '')];
         $ok = ($v = $m->validate($m->getForm($data, false), $data)) !== false && $m->save($v);
         if (!$ok) { fwrite(STDERR, strip_tags((string) $m->getError()) . "\n"); exit(1); }
         echo json_encode(['id' => (int) $row['id']]), "\n";

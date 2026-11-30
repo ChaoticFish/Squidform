@@ -11,6 +11,7 @@
 		<field name="schema_json" type="textarea" label="COM_SQUIDFORM_FIELD_SCHEMA" description="COM_SQUIDFORM_FIELD_SCHEMA_DESC"
 			rows="30" class="font-monospace sf-schema-editor" filter="raw" required="true" spellcheck="false" />
 		<field name="version_note" type="text" label="COM_SQUIDFORM_FIELD_VERSION_NOTE" description="COM_SQUIDFORM_FIELD_VERSION_NOTE_DESC" maxlength="255" filter="string" />
+		<field name="anonymity_confirm" type="text" label="COM_SQUIDFORM_FIELD_ANON_CONFIRM" maxlength="10" filter="string" autocomplete="off" />
 	</fieldset>
 
 	<fieldset name="publishing">

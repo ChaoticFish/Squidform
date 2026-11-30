@@ -73,6 +73,14 @@ $errorAt = $this->errorAt;
 		<div class="row mt-2">
 			<div class="col-lg-8">
 				<?php echo $this->form->renderField('version_note'); ?>
+				<?php $sfAnon = \Joomla\CMS\Factory::getApplication()->getUserState('com_squidform.edit.form.anon_confirm'); ?>
+				<?php if (\is_array($sfAnon) && isset($sfAnon['confirm'])) : ?>
+					<div class="alert alert-warning" role="group" aria-labelledby="sf-anon-confirm-title">
+						<p class="fw-semibold mb-1" id="sf-anon-confirm-title"><?php echo Text::_('COM_SQUIDFORM_ANON_CONFIRM_TITLE_' . $sfAnon['confirm']); ?></p>
+						<p class="mb-2"><?php echo Text::plural('COM_SQUIDFORM_ANON_CONFIRM_' . $sfAnon['confirm'], (int) $sfAnon['count'], $sfAnon['confirm']); ?></p>
+						<?php echo $this->form->renderField('anonymity_confirm'); ?>
+					</div>
+				<?php endif; ?>
 			</div>
 			<div class="col-lg-4">
 				<div class="card card-body">

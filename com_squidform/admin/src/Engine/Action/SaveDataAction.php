@@ -12,6 +12,7 @@ use SquidForm\Component\SquidForm\Administrator\Engine\ActionResult;
 use SquidForm\Component\SquidForm\Administrator\Engine\Approvals;
 use SquidForm\Component\SquidForm\Administrator\Engine\Context;
 use SquidForm\Component\SquidForm\Administrator\Engine\SubmissionStore;
+use SquidForm\Component\SquidForm\Administrator\Engine\Anonymity;
 use SquidForm\Component\SquidForm\Administrator\Engine\Uploads;
 
 \defined('_JEXEC') or die;
@@ -71,6 +72,7 @@ final class SaveDataAction implements ActionInterface
         }
 
         Uploads::attach($id, $files);
+        Anonymity::stripFiles($ctx->schema, $id);
 
         // Pending submissions of a form with approvals enter the chain now.
         if ($status === 'pending' && $ctx->schema->approval()) {

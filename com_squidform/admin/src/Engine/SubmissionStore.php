@@ -55,8 +55,19 @@ final class SubmissionStore
             'language'     => Lang::current(),
         ];
 
+        // 1.1.0: an anonymous form keeps no account or IP on the answer (Soft keeps them apart).
+        $who = Anonymity::strip($ctx->schema, $row);
+
         $db->insertObject('#__squidform_submissions', $row, 'id');
         $id = (int) $row->id;
+
+        if ($who !== null) {
+            Anonymity::keep($id, (int) $ctx->form['id'], $who);
+        }
+
+        if (Anonymity::level($ctx->schema) !== '' && (int) $ctx->user->id > 0 && !$row->is_test) {
+            Anonymity::answered((int) $ctx->form['id'], 'u:' . (int) $ctx->user->id);
+        }
 
         FormData::forForm((int) $ctx->form['id'])->write($id, $ctx->schema, $ctx->data);
         Audit::log($id, (int) $ctx->form['id'], (int) $ctx->user->id, 'create');

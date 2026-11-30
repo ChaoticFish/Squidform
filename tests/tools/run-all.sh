@@ -5,7 +5,7 @@ PORT=${1:-8080}
 cd "$(dirname "$0")/.."
 export BASE=http://127.0.0.1:$PORT
 T=0; F=0
-for s in e2e security review export viewer storage module approvals guard builder fields parts uploads scanner layout behaviour output more import import7 dates named activity picks samples userdata looks dark hooks lang 015 fixes fixes2 fixes3 a11y a11y-100 a11y-dark; do
+for s in e2e security review export viewer storage module approvals guard builder fields parts uploads scanner layout behaviour output more import import7 dates named activity picks samples userdata looks dark hooks lang 015 fixes fixes2 fixes3 choices110 anon a11y a11y-100 a11y-dark; do
   f=e2e-$s.mjs; [ "$s" = e2e ] && f=e2e.mjs; case $s in a11y*) f=$s.mjs;; esac
   [ -f "$f" ] || { echo "MISSING $f"; continue; }
   out=$(timeout 2400 node "$f" 2>&1); line=$(echo "$out" | grep -E "^[0-9]+ pass, [0-9]+ fail" | tail -1)

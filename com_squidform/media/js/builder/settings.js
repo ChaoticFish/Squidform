@@ -8,7 +8,7 @@ export function install(B, which) {
   const S = B.state;
   const KNOWN = ['submit_label', 'success_message', 'show_title', 'intro', 'rate_limit', 'captcha', 'debug', 'css', 'js',
     'opens', 'closes', 'max_submissions', 'max_per_user', 'before_message', 'closed_message', 'full_message', 'user_message', 'review', 'review_title', 'review_intro',
-    'save_later', 'save_later_guests', 'copy_pdf', 'look', 'test_mode', 'test_email', 'languages', 'shared_fields'];
+    'save_later', 'save_later_guests', 'copy_pdf', 'look', 'test_mode', 'test_email', 'languages', 'shared_fields', 'anonymity', 'anonymous_dates'];
   B.KNOWN_SETTINGS = KNOWN;
 
   const setting = (k, v, o) => B.update((m) => {
@@ -132,6 +132,41 @@ export function install(B, which) {
         words('full_message', 'When it’s full', 'This form has had all the responses it can take.'),
         words('user_message', 'When someone has sent it already', 'You’ve already sent this form.'),
         h('p.form-text', 'Simple HTML is allowed. Choices can hold a number of places too: see a choice field’s Choices.'))));
+
+    // Anonymity (1.1.0): only goes up, none → Soft → Hard.
+    {
+      const saved = B.catalog.savedAnonymity || '';
+      const rank = { '': 0, soft: 1, hard: 2 };
+      const n = B.catalog.answerCount || 0;
+      const level = st.anonymity || '';
+      const opts = [
+        { value: '', label: 'Off: answers keep who sent them' },
+        { value: 'soft', label: 'Soft: who sent each answer is kept apart, for Super Users only' },
+        { value: 'hard', label: 'Hard: who sent each answer is never kept' },
+      ].filter((o) => rank[o.value] >= rank[saved]);
+      const kids = [
+        B.row('Anonymity', B.select(level, opts, (v) => B.update((m) => {
+          m.settings ||= {};
+          if (v) m.settings.anonymity = v; else delete m.settings.anonymity;
+          if (v !== 'hard') delete m.settings.anonymous_dates;
+        }), { dataset: { fid: 'st-anonymity' } }),
+        'Soft: form managers, exports, lists and add-ons never see who sent an answer; Super Users can, for fixes. Hard: nobody can, and Activity doesn’t record who looks at the answers. Either way approvals and e-signatures can’t be used, and the form doesn’t show in My submissions.'),
+      ];
+      if (level === 'hard') {
+        kids.push(B.row('Keep the date each answer came in', B.select(st.anonymous_dates || 'day', [
+          { value: 'day', label: 'The day' }, { value: 'week', label: 'The week (its Monday)' }, { value: 'month', label: 'The month' }, { value: 'none', label: 'Not at all' },
+        ], (v) => setting('anonymous_dates', v === 'day' ? undefined : v), { dataset: { fid: 'st-anon-dates' } }),
+        'No times are kept. Hard forms can’t send a confirmation email either (it would need the sender’s address).'));
+      }
+      if (saved) kids.push(h('p.form-text', saved === 'hard' ? 'This form is Hard anonymous: it can’t go back.' : 'This form is Soft anonymous: it can go on to Hard, not back to off.'));
+      if (rank[level] > rank[saved] && n) {
+        kids.push(h('div.alert.alert-warning.py-2.small', { role: 'note' },
+          `This form already has ${n} answer${n === 1 ? '' : 's'}. When you save, you’ll be asked to type ${level.toUpperCase()} to confirm: `,
+          level === 'hard' ? 'who sent them is removed for good, and their dates are kept only as finely as chosen.' : 'who sent them moves to a separate place only Super Users can see.',
+          ' It can’t be undone.'));
+      }
+      wrap.append(h('fieldset.mt-3', h('legend.h6', 'Anonymity'), ...kids));
+    }
 
     // Link helper (0.10.2): a link that fills in fields, for articles, emails and other sites.
     wrap.append(linkHelper());
