@@ -2,7 +2,7 @@
 
 1.1.0 is the first release since 1.0.2, so this covers 1.0.3 (add-on hooks) and the planned 1.0.4 fixes as well as what's new. Test on a site with 1.0.2 installed and some real forms and answers. Light and dark (Atum) where it says so.
 
-Zip: `pkg_squidform-1.1.0.zip`, SHA-256 `77737b0fe0f87d3cf9e44cf0965369eb22d30950a75b9384f81dd695fed600a7`.
+Zip: `pkg_squidform-1.1.0.zip`; its SHA-256 is in `pkg_squidform-1.1.0.zip.sha256` beside it (and in the update XML).
 
 ## 1. Install over 1.0.2
 
