@@ -48,6 +48,13 @@ await step('Soft', async () => {
   ok(/Anonymous/.test(t) && /Soft anonymous/.test(t), 'the admin shows Anonymous');
   ok(/Who sent it \(Super Users only\)/.test(t) && t.includes('Anna Nonymous'), 'a Super User sees who sent it, in its own box');
   await L.axe(a, 'Soft answer in the admin', '.sf-details, .sf-anon-who');
+  await a.goto(L.adminUrl(`view=submissions&filter[form_id]=${L.formId('t-anon-s')}`));
+  const list = await L.text(a, 'main');
+  ok(/Anonymous/.test(list) && !list.includes('Anna Nonymous'), 'the admin list says Anonymous');
+  await a.goto(L.adminUrl(`view=export&export_form=${L.formId('t-anon-s')}`));
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.click('#sfx-download')]);
+  const csv = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
+  ok(/Anonymous/.test(csv) && !/Anna|sf_anon1/.test(csv), 'an export says Anonymous and names nobody');
   const m = await L.admin('sf_anonmgr');
   await m.goto(L.adminUrl(`view=submission&id=${r.id}`));
   t = await L.text(m, 'main, body');
@@ -75,6 +82,10 @@ await step('Hard', async () => {
   await a.goto(L.adminUrl(`view=submission&id=${r.id}`));
   ok(audit(r.id, 'view') === 0, 'looking at it isn\'t recorded');
   ok(!/Super Users only/.test(await L.text(a, 'main, body')), 'no "who sent it" box, even for a Super User');
+  await a.goto(L.adminUrl(`view=export&export_form=${L.formId('t-anon-h')}`));
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.click('#sfx-download')]);
+  const csv = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
+  ok(csv.includes(today.slice(0, 10)) && !new RegExp(`${today.slice(0, 10)}[ T]\\d`).test(csv), 'an export has the day, no time');
   L.saveForm('t-anon-h', form({ anonymity: 'hard', anonymous_dates: 'none' }));
   await L.send(await L.site(), 't-anon-h', { f_say: 'Undated' });
   ok(row('t-anon-h').created === '2000-01-01 00:00:00', 'with "not at all", every answer gets the same date');

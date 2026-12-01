@@ -329,6 +329,23 @@ final class Schema
             }
         }
 
+        // 1.1.0: one response per person: by invitation, once per browser.
+        $set = \is_array($data['settings'] ?? null) ? $data['settings'] : [];
+
+        foreach (['invitations', 'once_per_browser'] as $k) {
+            if (\array_key_exists($k, $set) && !\is_bool($set[$k])) {
+                $errors[] = 'settings.' . $k . ' must be true or false.';
+            }
+        }
+
+        if (\array_key_exists('invite_url', $set) && !(\is_string($set['invite_url']) && mb_strlen($set['invite_url']) <= 500 && ($set['invite_url'] === '' || Url::isInternal($set['invite_url'])))) {
+            $errors[] = 'settings.invite_url is the address of a page on this site that shows the form (the invitation link goes there).';
+        }
+
+        if (\array_key_exists('invite_message', $set) && (!\is_string($set['invite_message']) || mb_strlen($set['invite_message']) > 5000)) {
+            $errors[] = 'settings.invite_message must be text of at most 5,000 characters.';
+        }
+
         // 1.1.0: anonymity. Soft: who sent each answer is kept apart, for Super Users only.
         // Hard: who sent it is never kept, and dates are kept only as finely as chosen.
         $set  = \is_array($data['settings'] ?? null) ? $data['settings'] : [];

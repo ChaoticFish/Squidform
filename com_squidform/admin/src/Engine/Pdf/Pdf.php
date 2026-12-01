@@ -100,11 +100,11 @@ final class Pdf
         $reveal = $staff && Acl::can('squidform.view', (int) ($item->form_id ?? 0));
 
         $doc->pair(Text::_('COM_SQUIDFORM_PDF_REFERENCE'), $ref);
-        $doc->pair(Text::_('COM_SQUIDFORM_HEADING_CREATED'), HTMLHelper::_('date', $item->created, Text::_('DATE_FORMAT_LC2')));
+        $doc->pair(Text::_('COM_SQUIDFORM_HEADING_CREATED'), \SquidForm\Component\SquidForm\Administrator\Engine\Anonymity::when((int) ($item->form_id ?? 0), (string) $item->created, 'DATE_FORMAT_LC2'));
 
         if ($staff) {
             $doc->pair(Text::_('COM_SQUIDFORM_HEADING_STATUS'), ApprovalFlow::statusText((string) $item->status, (string) ($item->current_step ?? ''), $item->schema ?? null));
-            $doc->pair(Text::_('COM_SQUIDFORM_HEADING_USER'), $item->user_id ? (string) $item->user_name : Text::_('COM_SQUIDFORM_GUEST'));
+            $doc->pair(Text::_('COM_SQUIDFORM_HEADING_USER'), \SquidForm\Component\SquidForm\Administrator\Engine\Anonymity::submitter((int) ($item->form_id ?? 0), (int) $item->user_id, $item->user_name ?? null));
             $doc->pair(Text::_('COM_SQUIDFORM_HEADING_VERSION'), (string) (int) ($item->version_no ?? 0));
         }
 

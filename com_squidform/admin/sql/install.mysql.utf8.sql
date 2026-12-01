@@ -313,3 +313,23 @@ CREATE TABLE IF NOT EXISTS `#__squidform_answered` (
   `answers` int unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`form_id`, `who`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
+
+-- Invitations (1.1.0): who may fill in a by-invitation form, once each.
+-- Only the one-time code's SHA-256 is kept; a Hard anonymous form keeps no
+-- time for "used".
+CREATE TABLE IF NOT EXISTS `#__squidform_invitations` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `form_id` int unsigned NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `user_id` int unsigned NOT NULL DEFAULT 0,
+  `token_hash` char(64) NOT NULL DEFAULT '',
+  `used` tinyint NOT NULL DEFAULT 0,
+  `used_at` datetime DEFAULT NULL,
+  `sent_at` datetime DEFAULT NULL,
+  `sends` int unsigned NOT NULL DEFAULT 0,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_form_email` (`form_id`, `email`),
+  KEY `idx_token` (`token_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;

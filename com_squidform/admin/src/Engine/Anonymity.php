@@ -443,4 +443,24 @@ final class Anonymity
 
         return $n;
     }
+
+    /** Who sent it, for lists, exports and PDFs: "Anonymous" on an anonymous form. */
+    public static function submitter(int $formId, int $userId, ?string $name): string
+    {
+        if (self::levelOfForm($formId) !== '') {
+            return \Joomla\CMS\Language\Text::_('COM_SQUIDFORM_ANON_NOBODY');
+        }
+
+        return $userId ? (string) ($name ?? '#' . $userId) : \Joomla\CMS\Language\Text::_('COM_SQUIDFORM_GUEST');
+    }
+
+    /** When it came in, for display: on a Hard form the date only (as kept, UTC), or "—" when not kept. */
+    public static function when(int $formId, string $sql, string $format = 'DATE_FORMAT_LC5'): string
+    {
+        if (self::levelOfForm($formId) === 'hard') {
+            return $sql === self::NO_DATE ? '—' : \Joomla\CMS\HTML\HTMLHelper::_('date', $sql, \Joomla\CMS\Language\Text::_('DATE_FORMAT_LC4'), 'UTC');
+        }
+
+        return \Joomla\CMS\HTML\HTMLHelper::_('date', $sql, \Joomla\CMS\Language\Text::_($format));
+    }
 }

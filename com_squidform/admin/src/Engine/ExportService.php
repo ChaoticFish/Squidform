@@ -155,7 +155,7 @@ final class ExportService
 
         foreach (array_chunk($ids, $chunk) as $part) {
             $q = $db->createQuery()
-                ->select(['s.id', 's.uid', 's.created', 's.modified', 's.status', 's.user_id', 's.version_id', $db->quoteName('u.name', 'user_name')])
+                ->select(['s.id', 's.uid', 's.form_id', 's.created', 's.modified', 's.status', 's.user_id', 's.version_id', $db->quoteName('u.name', 'user_name')])
                 ->from($db->quoteName('#__squidform_submissions', 's'))
                 ->join('LEFT', $db->quoteName('#__users', 'u'), 'u.id = s.user_id')
                 ->whereIn($db->quoteName('s.id'), array_map('intval', $part))

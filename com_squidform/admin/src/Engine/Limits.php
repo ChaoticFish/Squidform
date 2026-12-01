@@ -96,6 +96,17 @@ final class Limits
             return self::words($schema, 'user_message', Text::plural('COM_SQUIDFORM_LIMIT_USER', $per));
         }
 
+        // 1.1.0: once per browser (a cookie; it stops a second answer by mistake, not someone set on it).
+        if ($schema->setting('once_per_browser', false) && Invitations::browserSent($formId)) {
+            return self::words($schema, 'user_message', Text::plural('COM_SQUIDFORM_LIMIT_USER', 1));
+        }
+
+        // 1.1.0: by invitation only (staff testing a form in test mode get in without one).
+        if (Invitations::on($schema) && Invitations::current($formId, $user) === null
+            && !(TestMode::on($schema) && Acl::can('core.edit', $formId, $user))) {
+            return self::words($schema, 'invite_message', Text::_('COM_SQUIDFORM_INVITE_ONLY'));
+        }
+
         return null;
     }
 

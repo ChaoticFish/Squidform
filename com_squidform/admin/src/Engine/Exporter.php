@@ -267,8 +267,11 @@ final class Exporter
             'id'           => (string) (int) $row->id,
             'uid'          => (string) $row->uid,
             'status'       => (string) $row->status,
-            'submitted_by' => (int) $row->user_id ? (string) ($row->user_name ?? ('#' . (int) $row->user_id)) : 'Guest',
-            'created', 'modified' => $this->date((string) $row->$m, $iso),
+            // 1.1.0: an anonymous form's answers are "Anonymous"; a Hard one's dates are the day only (or nothing).
+            'submitted_by' => Anonymity::levelOfForm((int) ($row->form_id ?? 0)) !== '' ? 'Anonymous' : ((int) $row->user_id ? (string) ($row->user_name ?? ('#' . (int) $row->user_id)) : 'Guest'),
+            'created', 'modified' => Anonymity::levelOfForm((int) ($row->form_id ?? 0)) === 'hard'
+                ? ((string) $row->$m === Anonymity::NO_DATE ? '' : substr((string) $row->$m, 0, 10))
+                : $this->date((string) $row->$m, $iso),
             default        => '',
         };
     }

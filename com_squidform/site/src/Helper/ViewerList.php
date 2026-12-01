@@ -31,10 +31,10 @@ final class ViewerList
         return match ($col['name']) {
             'uid'          => \SquidForm\Component\SquidForm\Administrator\Engine\Ref::short((string) $row->uid),
             'id'           => (string) (int) $row->id,
-            'created'      => HTMLHelper::_('date', $row->created, Text::_('DATE_FORMAT_LC5')),
+            'created'      => \SquidForm\Component\SquidForm\Administrator\Engine\Anonymity::when((int) ($row->form_id ?? 0), (string) $row->created),
             'modified'     => HTMLHelper::_('date', $row->modified, Text::_('DATE_FORMAT_LC5')),
             'status'       => ApprovalFlow::statusText((string) $row->status, (string) ($row->current_step ?? ''), FormRepository::version((int) $row->version_id)),
-            'submitted_by' => (int) $row->user_id ? (string) $row->user_name : Text::_('COM_SQUIDFORM_GUEST'),
+            'submitted_by' => \SquidForm\Component\SquidForm\Administrator\Engine\Anonymity::submitter((int) ($row->form_id ?? 0), (int) $row->user_id, $row->user_name ?? null),
             default        => '',
         };
     }

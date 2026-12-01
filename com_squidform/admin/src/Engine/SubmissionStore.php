@@ -69,6 +69,25 @@ final class SubmissionStore
             Anonymity::answered((int) $ctx->form['id'], 'u:' . (int) $ctx->user->id);
         }
 
+        // 1.1.0: by invitation only: this answer uses the invitation (once), inside the save.
+        if (Invitations::on($ctx->schema) && !$row->is_test) {
+            $inv = Invitations::current((int) $ctx->form['id'], $ctx->user);
+
+            if ($inv === null || !Invitations::use((int) $ctx->form['id'], $inv)) {
+                throw new \RuntimeException('The invitation was used already, or there is none.');
+            }
+
+            if (Anonymity::level($ctx->schema) !== '') {
+                Anonymity::answered((int) $ctx->form['id'], 't:' . $inv);
+            }
+        }
+
+        // 1.1.0: once per browser: the cookie goes out with the answer.
+        if ($ctx->schema->setting('once_per_browser', false) && !$row->is_test) {
+            $formId = (int) $ctx->form['id'];
+            $ctx->afterCommit[] = static fn () => Invitations::markBrowser($formId);
+        }
+
         FormData::forForm((int) $ctx->form['id'])->write($id, $ctx->schema, $ctx->data);
         Audit::log($id, (int) $ctx->form['id'], (int) $ctx->user->id, 'create');
 

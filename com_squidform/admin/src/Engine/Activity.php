@@ -36,7 +36,7 @@ final class Activity
         'approvals' => ['approve', 'reject', 'return', 'reassign', 'withdraw', 'resubmit', 'restart'],
         'forms'     => ['archive_form', 'restore_form', 'purge_form', 'test_clear', 'anonymity'],
         'tables'    => ['table_export', 'drop_column', 'drop_table', 'forget_table'],
-        'people'    => ['delegate_add', 'delegate_remove', 'resume_resend', 'resume_delete', 'resume_claim'],
+        'people'    => ['delegate_add', 'delegate_remove', 'resume_resend', 'resume_delete', 'resume_claim', 'invite_add', 'invite_send', 'invite_remove'],
         'security'  => ['upload_infected'],
     ];
 
@@ -112,6 +112,8 @@ final class Activity
             'drop_table', 'forget_table'     => (string) ($d['table'] ?? ''),
             'resume_claim'                   => (string) ($d['who'] ?? ''),
             'test_clear'                     => (string) (int) ($d['count'] ?? 0),
+            'invite_add', 'invite_remove'    => Text::plural('COM_SQUIDFORM_ACTIVITY_N_PEOPLE', (int) ($d['count'] ?? 0)),
+            'invite_send'                    => Text::plural('COM_SQUIDFORM_ACTIVITY_N_PEOPLE', (int) ($d['count'] ?? 0)) . (!empty($d['failed']) ? ' (' . (int) $d['failed'] . ' failed)' : ''),
             'anonymity'                      => Text::sprintf('COM_SQUIDFORM_ACTIVITY_ANONYMITY', (string) ($d['from'] ?? ''), (string) ($d['to'] ?? ''), (int) ($d['answers'] ?? 0)),
             'resume_delete'                  => (string) ($d['who'] ?? ''),
             'delegate_add', 'delegate_remove' => Text::sprintf('COM_SQUIDFORM_ACTIVITY_DELEGATE', self::userName((int) ($d['user'] ?? 0)), self::userName((int) ($d['delegate'] ?? 0))),

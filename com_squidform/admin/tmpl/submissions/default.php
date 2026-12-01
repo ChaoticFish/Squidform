@@ -61,8 +61,8 @@ $this->getDocument()->getWebAssetManager()->useScript('table.columns')->useScrip
 						</th>
 						<td><?php echo $this->escape($item->form_title ?? ('#' . $item->form_id)); ?></td>
 						<td><span class="badge bg-secondary text-wrap"><?php echo $this->escape(ApprovalFlow::statusText((string) $item->status, (string) $item->current_step, FormRepository::version((int) $item->version_id))); ?></span><?php if (!empty($item->is_test)) : ?> <span class="badge text-bg-warning"><?php echo Text::_('COM_SQUIDFORM_TEST_BADGE'); ?></span><?php endif; ?></td>
-						<td class="d-none d-md-table-cell"><?php echo $item->user_id ? $this->escape($item->user_name) : Text::_('COM_SQUIDFORM_GUEST'); ?></td>
-						<td><?php echo HTMLHelper::_('date', $item->created, Text::_('DATE_FORMAT_LC5')); ?></td>
+						<td class="d-none d-md-table-cell"><?php echo $this->escape(\SquidForm\Component\SquidForm\Administrator\Engine\Anonymity::submitter((int) $item->form_id, (int) $item->user_id, $item->user_name ?? null)); ?></td>
+						<td><?php echo \SquidForm\Component\SquidForm\Administrator\Engine\Anonymity::when((int) $item->form_id, (string) $item->created); ?></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
