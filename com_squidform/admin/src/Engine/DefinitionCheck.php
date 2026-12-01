@@ -149,7 +149,7 @@ final class DefinitionCheck
             }
         }
 
-        // 1.1.0: on a Hard anonymous form, what would still say who someone is.
+        // 1.1.0: on an anonymous form, what would still say who someone is.
         foreach (Anonymity::warnings($d) as $w) {
             $notes[] = ['message' => Text::sprintf('COM_SQUIDFORM_NOTE_ANON_HARD', $w['text']), 'path' => '', 'line' => 0, 'column' => 1];
         }

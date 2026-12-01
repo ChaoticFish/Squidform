@@ -30,6 +30,17 @@ await step('What an anonymous form can\'t have', async () => {
   ok(/"soft" or "hard"/.test(checkDef(form({ anonymity: 'very' }))), 'an unknown level is refused');
 });
 
+await step('Check before it goes live warns about what would name the person', async () => {
+  const file = `/tmp/sf-anon-notes-${process.pid}.json`;
+  const def = form({ anonymity: 'soft' }, [save, { key: 'a_staff', type: 'email', config: { to: 'staff@example.test', subject: 'From {user:name}', body: '{data:_all}' } }],
+    [{ key: 'f_say', type: 'textarea', label: 'Say it' }, { key: 'f_me', type: 'text', label: 'Me', default: '{user:email}' }, { key: 'f_pick', type: 'user', label: 'Pick' }]);
+  (await import('node:fs')).writeFileSync(file, JSON.stringify(def));
+  const notes = JSON.parse(L.sf('notes', file)).map((n) => n.message).join(' | ');
+  ok(/a_staff/.test(notes) && /“Me” is filled/.test(notes) && /“Pick” picks a person/.test(notes), `Soft too: the staff email, the prefill and the user picker (${notes.slice(0, 200)})`);
+  (await import('node:fs')).writeFileSync(file, JSON.stringify(form({ anonymity: 'soft' }, [save, { key: 'a_conf', type: 'confirm_email', config: { to_field: 'f_mail' } }], [{ key: 'f_mail', type: 'email', label: 'Email' }])));
+  ok(!/Anonymous form/.test(JSON.parse(L.sf('notes', file)).map((n) => n.message).join(' ')), 'a confirmation email to the person isn\'t flagged');
+});
+
 await step('Soft', async () => {
   L.makeForm('t-anon-s', form({ anonymity: 'soft', max_per_user: 1 }));
   const g = await L.site('sf_anon1');

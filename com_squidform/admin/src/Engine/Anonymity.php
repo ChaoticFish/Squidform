@@ -135,15 +135,16 @@ final class Anonymity
     }
 
     /**
-     * What works on a Hard form but gives away who someone is (warnings for
-     * "Check before it goes live"): values filled from the account or the
-     * session, and the user picker.
+     * What works on an anonymous form but gives away who someone is (warnings
+     * for "Check before it goes live"): values filled from the account or the
+     * session, the user picker, and actions using {user:}, {session:} or
+     * {submitter:} (a confirmation email to the person is fine).
      *
      * @return list<array{key: string, text: string}>
      */
     public static function warnings(array $def): array
     {
-        if (self::levelOf($def) !== 'hard') {
+        if (self::levelOf($def) === '') {
             return [];
         }
 
@@ -171,6 +172,15 @@ final class Anonymity
 
         foreach ((array) ($def['pages'] ?? []) as $page) {
             $walk((array) ($page['fields'] ?? []));
+
+            // Actions that would send or save who the person is (a staff email naming them, a saved value).
+            foreach ((array) ($page['events'] ?? []) as $list) {
+                foreach ((array) $list as $a) {
+                    if (\is_array($a) && ($a['type'] ?? '') !== 'confirm_email' && preg_match('/\{(user|session|submitter):/', (string) json_encode($a['config'] ?? null))) {
+                        $out[] = ['key' => (string) ($a['key'] ?? ''), 'text' => 'the action “' . ($a['key'] ?? '?') . '” uses {user:…}, {session:…} or {submitter:…}: what it sends or saves says who the person is.'];
+                    }
+                }
+            }
         }
 
         return $out;
