@@ -2,10 +2,10 @@
 <extension type="component" method="upgrade">
 	<name>com_squidform</name>
 	<author>SquidForm Team</author>
-	<creationDate>2026-11-16</creationDate>
+	<creationDate>2026-12-01</creationDate>
 	<copyright>(C) 2026 SquidForm</copyright>
 	<license>GNU General Public License version 2 or later</license>
-	<version>1.0.3</version>
+	<version>1.1.0</version>
 	<description>COM_SQUIDFORM_XML_DESCRIPTION</description>
 	<namespace path="src">SquidForm\Component\SquidForm</namespace>
 

@@ -1,8 +1,8 @@
 # SquidForm
 
-A form builder for Joomla, by Chaotic Fish Design. It replaces ChronoForms: build forms in the admin, store and review submissions, send emails, run approvals, and import your ChronoForms forms (read only; their PHP is never imported).
+A form builder for Joomla, by Chaotic Fish Design. It replaces ChronoForms: build forms in the admin, store and review submissions, send emails, run approvals, and import your ChronoForms forms (read only; their PHP is never imported). 1.1.0 adds what surveys need: Soft and Hard anonymity, invitations with one-time links, "Other", "None of the above", "Select all" and random order.
 
-- **Version:** 1.0.3 (next update in progress: see [CHANGELOG.md](CHANGELOG.md), "Unreleased")
+- **Version:** 1.1.0 (see [CHANGELOG.md](CHANGELOG.md))
 - **Needs:** Joomla 5.4 or 6; PHP 8.2 or later (8.3 or later on Joomla 6); MySQL or MariaDB
 - **Licence:** GPL v2 or later
 - **Works offline:** no CDN, no outside calls. Anything that goes online is a separate, optional add-on.
@@ -19,7 +19,7 @@ Optional extras, each in its own repo and installed separately after SquidForm. 
 | Add-on | What it does | Needs | Status |
 |---|---|---|---|
 | [Scanner Tools](https://github.com/ChaoticFish/squidform-scannertools) | Scans uploads by running ClamAV's `clamdscan` / `clamscan`, and adds the EICAR test to *Check this server*. Keep it off networks whose filters block test-virus files. | SquidForm 1.0.0+ | Released |
-| [Tide Table](https://github.com/ChaoticFish/squidform-tidetable) | Events kept in SquidForm, shown by a module in six layouts, with an archive task. | SquidForm 1.0.3+ | Released |
+| [Tide Table](https://github.com/ChaoticFish/squidform-tidetable) | Events kept in SquidForm, shown by a module in six layouts, with an archive task. | SquidForm 1.1.0+ | Released |
 | [Sonar](https://github.com/ChaoticFish/squidform-sonar) | Surveys and polls: question patterns, charts and a results dashboard. | — | Planned |
 | [Languages](https://github.com/ChaoticFish/squidform-languages) | More visitor language packs, and a tool to make your own translation. | — | Planned |
 
@@ -29,6 +29,7 @@ All of them work offline. Every add-on repo has the `squidform-addon` topic, so 
 
 - [Training manuals](docs/training/) (PDF, 1.0.2): Building Forms, Handling Submissions, Site Admin and IT, Moving from ChronoForms
 - [IT review template](docs/IT-REVIEW.md)
+- [1.1.0 hand-test checklist](docs/test-checklist-1.1.0.md)
 
 ## Building
 

@@ -3,10 +3,10 @@
 	<name>SquidForm</name>
 	<packagename>squidform</packagename>
 	<author>SquidForm Team</author>
-	<creationDate>2026-11-16</creationDate>
+	<creationDate>2026-12-01</creationDate>
 	<copyright>(C) 2026 SquidForm</copyright>
 	<license>GNU General Public License version 2 or later</license>
-	<version>1.0.3</version>
+	<version>1.1.0</version>
 	<description>SquidForm: forms, per-form data tables, submissions viewer (menu item and module), editing, export and archive for Joomla 5.4+ and 6.x, MySQL/MariaDB. SquidForm makes no outside calls; Joomla's update check uses the Chaotic Fish Design update site.</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>

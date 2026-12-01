@@ -2,9 +2,9 @@
 
 The detailed entries before 1.0.3 were lost with the old source folder (2026-11-20) and were rebuilt from the release notes, the roadmap and the landing page's changelog, so they're shorter than the originals.
 
-## Unreleased (1.1.0)
+## 1.1.0 (2026-12-01)
 
-1.0.3 and 1.0.4 were never released on their own; everything below and in 1.0.3 ships as 1.1.0.
+The first release since 1.0.2. 1.0.3 (below) and the planned 1.0.4 were never released on their own: 1.1.0 carries the 1.0.3 add-on hooks, the 1.0.4 fixes and everything here.
 
 ### Added
 - **"Other" with its own box** (radio buttons, tick boxes, dropdowns; `"other": true`): an Other choice goes last, and picking it shows a box that has to be filled in. The box is a field of its own, `{key}_other`, so it's stored, exported, shown in `{data:_all}` and usable in conditions and emails like any field. Its wording (`other_label`, `other_text`) can be set and translated.
