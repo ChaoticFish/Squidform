@@ -8,7 +8,7 @@ export function install(B, which) {
   const S = B.state;
   const KNOWN = ['submit_label', 'success_message', 'show_title', 'intro', 'rate_limit', 'captcha', 'debug', 'css', 'js',
     'opens', 'closes', 'max_submissions', 'max_per_user', 'before_message', 'closed_message', 'full_message', 'user_message', 'review', 'review_title', 'review_intro',
-    'save_later', 'save_later_guests', 'copy_pdf', 'look', 'test_mode', 'test_email', 'languages', 'shared_fields', 'anonymity', 'anonymous_dates'];
+    'save_later', 'save_later_guests', 'copy_pdf', 'look', 'test_mode', 'test_email', 'languages', 'shared_fields', 'anonymity', 'anonymous_dates', 'invitations', 'once_per_browser', 'invite_url', 'invite_message'];
   B.KNOWN_SETTINGS = KNOWN;
 
   const setting = (k, v, o) => B.update((m) => {
@@ -132,6 +132,17 @@ export function install(B, which) {
         words('full_message', 'When it’s full', 'This form has had all the responses it can take.'),
         words('user_message', 'When someone has sent it already', 'You’ve already sent this form.'),
         h('p.form-text', 'Simple HTML is allowed. Choices can hold a number of places too: see a choice field’s Choices.'))));
+
+    // Who can answer (1.1.0): by invitation, once per browser.
+    wrap.append(h('fieldset.mt-3', h('legend.h6', 'Who can answer'),
+      B.check('By invitation only', st.invitations, (v) => setting('invitations', v || undefined),
+        'Only people invited in Components → SquidForm → Invitations can fill it in, once each. They get a link that works once; signed-in people invited by account or address get in without it.'),
+      st.invitations ? B.row('Page the invitation link opens', B.input(st.invite_url, typing('invite_url'), { placeholder: 'the form’s own page', dataset: { fid: 'st-invite_url' } }),
+        'A page on this site that shows the form (a menu item or an article with the form in it). Empty: the form’s own page.') : null,
+      st.invitations ? words('invite_message', 'What people without an invitation see', 'This form is by invitation. Please use the link in your invitation email.') : null,
+      B.check('Once per browser', st.once_per_browser, (v) => setting('once_per_browser', v || undefined),
+        'After sending, this browser is told it has already answered. It stops a second answer by mistake, not someone set on it (another browser or a private window gets in). For one per person, use invitations or “Most per signed-in person”.'),
+      h('p.form-text', 'The message for someone who has answered already is “When someone has sent it already” above.')));
 
     // Anonymity (1.1.0): only goes up, none → Soft → Hard.
     {
