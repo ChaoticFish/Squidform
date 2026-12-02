@@ -81,7 +81,7 @@ Changing level on a form that already has answers:
 ## 9. On the work site (when you can)
 
 - [ ] Install from the work computer (the zip has no scanner add-on and no test virus).
-- [ ] Session data (`vdeuser`) fills fields as in 0.15.0.
+- [ ] Session data (`abcdefuser`) fills fields as in 0.15.0.
 - [ ] Disable the "Chaotic Fish Design" update site there (INSTALL.md says how).
 
 ## 10. Everything still works
