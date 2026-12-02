@@ -27,9 +27,17 @@ All of them work offline. Every add-on repo has the `squidform-addon` topic, so 
 
 ## Docs
 
-- [Training manuals](docs/training/) (PDF, 1.0.2): Building Forms, Handling Submissions, Site Admin and IT, Moving from ChronoForms
+- [Install and update](docs/INSTALL.md)
+- [Admin guide](docs/ADMIN-GUIDE.md): Options, permissions, exports, anonymous forms and invitations
+- [Form definition (JSON) reference](docs/SCHEMA.md)
+- [Actions and PHP handlers](docs/ACTIONS.md)
+- [Developers: add-on hooks and the submissions reader](docs/DEVELOPER.md)
+- [Security](docs/SECURITY.md)
+- [Accessibility](docs/ACCESSIBILITY.md)
+- [Testing](docs/TESTING.md)
 - [IT review template](docs/IT-REVIEW.md)
 - [1.1.0 hand-test checklist](docs/test-checklist-1.1.0.md)
+- [Training manuals](docs/training/) (PDF): Building Forms, Handling Submissions, Site Admin and IT, Moving from ChronoForms
 
 ## Building
 
